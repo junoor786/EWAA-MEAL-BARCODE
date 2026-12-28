@@ -1,0 +1,1209 @@
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { Copy, Grid3X3, History, List, Printer, Search, UserCheck, UserMinus, X } from 'lucide-react';
+import { api } from '../lib/api';
+import {
+  ALL_SHIFTS,
+  buildGuestBarcodeSerial,
+  COMMON_NATIONALITIES,
+  formatDdMmYy,
+  getFloorRowChunks,
+  getGmt3DateKey,
+  getGuestAllowedShifts,
+  getHotelConfig,
+  getUniqueShiftUnion,
+  HOTEL_LIST,
+  isHybridGuestMeals,
+  MAX_GUESTS_PER_ROOM,
+  ROOMS_PER_FLOOR_ROW,
+} from '../lib/hotel';
+import { useI18n } from '../lib/i18n';
+import {
+  BuffetType,
+  HotelId,
+  RoomRecord,
+  RoomStatus,
+  ShiftId,
+  UserPublic,
+  UserRole,
+} from '../lib/types';
+import { BarcodeSvg } from './BarcodeSvg';
+import { DatePickerDdMmYy } from './DatePickerDdMmYy';
+import { PrintBarcodeModal, PrintableStickerItem } from './PrintBarcodeModal';
+import { RoomActivityPanel } from './RoomActivityPanel';
+
+interface RoomsViewProps {
+  user: UserPublic;
+  initialHotelId?: HotelId;
+  clockMs: number;
+}
+
+function addDays(dateKey: string, days: number): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
+    dt.getUTCDate()
+  ).padStart(2, '0')}`;
+}
+
+export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
+  const {
+    t,
+    hotelName,
+    hotelShortName,
+    buffetLabel,
+    shiftLabel,
+    nationalityLabel,
+    mealSummaryLabel,
+  } = useI18n();
+
+  const allowedHotels = useMemo(
+    () => (user.role === UserRole.SUPERADMIN ? HOTEL_LIST.map((h) => h.id) : user.hotelIds),
+    [user]
+  );
+
+  const [selectedHotel, setSelectedHotel] = useState<HotelId>(
+    initialHotelId && allowedHotels.includes(initialHotelId) ? initialHotelId : allowedHotels[0]
+  );
+  const [statusFilter, setStatusFilter] = useState<'ALL' | RoomStatus>('ALL');
+  const [buffetFilter, setBuffetFilter] = useState<'ALL' | BuffetType>('ALL');
+  const [search, setSearch] = useState('');
+  const [viewMode, setViewMode] = useState<'floors' | 'table' | 'activity'>('floors');
+  const [activityRoomFilter, setActivityRoomFilter] = useState('');
+
+  const [rooms, setRooms] = useState<RoomRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState('');
+
+  const [activeRoom, setActiveRoom] = useState<RoomRecord | null>(null);
+  const [printItems, setPrintItems] = useState<PrintableStickerItem[] | null>(null);
+  const [printRecordIds, setPrintRecordIds] = useState<string[]>([]);
+
+  // Copy Room modal state
+  const [copySource, setCopySource] = useState<RoomRecord | null>(null);
+  const [copyManualInput, setCopyManualInput] = useState('');
+  const [copySelectedTargets, setCopySelectedTargets] = useState<Set<number>>(new Set());
+  const [copySaving, setCopySaving] = useState(false);
+  const [copyError, setCopyError] = useState('');
+
+  const today = getGmt3DateKey(clockMs);
+  const [nationality, setNationality] = useState('Indonesian');
+  const [buffetType, setBuffetType] = useState<BuffetType>(BuffetType.INDONESIAN);
+  const [paxCount, setPaxCount] = useState(2);
+  const [checkInDate, setCheckInDate] = useState(today);
+  const [checkOutDate, setCheckOutDate] = useState(addDays(today, 3));
+  const [allowedShifts, setAllowedShifts] = useState<ShiftId[]>([...ALL_SHIFTS]);
+  const [hybridMode, setHybridMode] = useState(false);
+  const [guestMeals, setGuestMeals] = useState<ShiftId[][]>(
+    Array.from({ length: MAX_GUESTS_PER_ROOM }, () => [...ALL_SHIFTS])
+  );
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [modalError, setModalError] = useState('');
+
+  const hotelCfg = getHotelConfig(selectedHotel);
+
+  const loadRooms = async (hotelId: HotelId) => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await api.getRooms({ hotelId });
+      setRooms(res.rooms);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('noRoomsMatch'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadRooms(selectedHotel);
+  }, [selectedHotel]);
+
+  const floorNumbers = useMemo(
+    () => Array.from({ length: hotelCfg.totalFloors }, (_, i) => i + 1),
+    [hotelCfg.totalFloors]
+  );
+
+  const filteredRooms = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rooms.filter((r) => {
+      if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
+      if (buffetFilter !== 'ALL' && (r.status !== RoomStatus.CHECKED_IN || r.buffetType !== buffetFilter)) return false;
+      if (q) {
+        const serials = (r.guestBarcodes ?? []).map((g) => g.serial).join(' ');
+        const hay = `${r.roomNumber} ${r.nationality} ${nationalityLabel(r.nationality)} ${r.buffetType} ${buffetLabel(r.buffetType)} ${serials}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [rooms, statusFilter, buffetFilter, search, nationalityLabel, buffetLabel]);
+
+  const floorSections = useMemo(() => {
+    const hasFilter = search.trim() !== '' || statusFilter !== 'ALL' || buffetFilter !== 'ALL';
+    return floorNumbers
+      .map((floor) => {
+        const floorRooms = filteredRooms
+          .filter((r) => r.floor === floor)
+          .sort((a, b) => a.roomNumber - b.roomNumber);
+        const totalOnFloor = rooms.filter((r) => r.floor === floor).length;
+        const checkedInOnFloor = rooms.filter((r) => r.floor === floor && r.status === RoomStatus.CHECKED_IN).length;
+        const rows = getFloorRowChunks(floorRooms, ROOMS_PER_FLOOR_ROW);
+        return {
+          floor,
+          totalOnFloor,
+          checkedInOnFloor,
+          roomCount: floorRooms.length,
+          firstRoom: floorRooms[0]?.roomNumber,
+          lastRoom: floorRooms[floorRooms.length - 1]?.roomNumber,
+          rows,
+        };
+      })
+      .filter((sec) => !hasFilter || sec.roomCount > 0);
+  }, [floorNumbers, filteredRooms, rooms, search, statusFilter, buffetFilter]);
+
+  const hotelStats = useMemo(() => {
+    const checkedIn = rooms.filter((r) => r.status === RoomStatus.CHECKED_IN).length;
+    const vacant = rooms.filter((r) => r.status === RoomStatus.VACANT).length;
+    return { checkedIn, vacant };
+  }, [rooms]);
+
+  const openRoomModal = (room: RoomRecord) => {
+    setActiveRoom(room);
+    setModalError('');
+    const isCI = room.status === RoomStatus.CHECKED_IN;
+    setNationality(isCI && room.nationality ? room.nationality : 'Indonesian');
+    setBuffetType(isCI ? room.buffetType : BuffetType.INDONESIAN);
+    setPaxCount(isCI ? Math.min(Math.max(room.paxCount, 1), MAX_GUESTS_PER_ROOM) : 2);
+    setCheckInDate(isCI && room.checkInDate ? room.checkInDate : today);
+    setCheckOutDate(isCI && room.checkOutDate ? room.checkOutDate : addDays(today, 3));
+    const fallbackShifts = room.allowedShifts.length > 0 ? [...room.allowedShifts] : [...ALL_SHIFTS];
+    setAllowedShifts(fallbackShifts);
+    const nextGuestMeals = Array.from({ length: MAX_GUESTS_PER_ROOM }, (_, idx) => {
+      const existing = isCI ? room.guestBarcodes?.[idx] : undefined;
+      return existing ? getGuestAllowedShifts(existing, fallbackShifts) : [...fallbackShifts];
+    });
+    setGuestMeals(nextGuestMeals);
+    setHybridMode(isCI && isHybridGuestMeals(room.guestBarcodes, fallbackShifts));
+    setNotes(isCI ? room.notes : '');
+  };
+
+  const openCopyModal = (source: RoomRecord) => {
+    setCopySource(source);
+    setCopyManualInput('');
+    setCopySelectedTargets(new Set());
+    setCopyError('');
+  };
+
+  const toggleCopyRoom = (roomNumber: number) => {
+    setCopySelectedTargets((prev) => {
+      const next = new Set(prev);
+      if (next.has(roomNumber)) next.delete(roomNumber);
+      else next.add(roomNumber);
+      return next;
+    });
+  };
+
+  const handleConfirmCopy = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!copySource) return;
+    setCopyError('');
+
+    const manualNumbers = copyManualInput
+      .split(/[\s,;]+/)
+      .map((part) => Number(part.trim()))
+      .filter((n) => Number.isInteger(n) && n > 0);
+
+    const targets = Array.from(new Set([...Array.from(copySelectedTargets), ...manualNumbers])).filter(
+      (n) => n !== copySource.roomNumber
+    );
+
+    if (targets.length === 0) {
+      setCopyError(t('errCopySelectOne'));
+      return;
+    }
+
+    setCopySaving(true);
+    try {
+      const res = await api.copyRoom(copySource.id, {
+        targetRoomNumbers: targets,
+        overwrite: false,
+      });
+      const updatedMap = new Map(res.rooms.map((r) => [r.id, r]));
+      setRooms((prev) => prev.map((r) => updatedMap.get(r.id) ?? r));
+      setCopySource(null);
+      setActiveRoom(null);
+      setFeedback(
+        t('msgRoomCopied', {
+          src: copySource.roomNumber,
+          targets: res.rooms.map((r) => r.roomNumber).join(', '),
+        })
+      );
+      setTimeout(() => setFeedback(''), 5500);
+    } catch (err) {
+      setCopyError(err instanceof Error ? err.message : t('errCopySelectOne'));
+    } finally {
+      setCopySaving(false);
+    }
+  };
+
+  const toggleShift = (shift: ShiftId) => {
+    setAllowedShifts((prev) => {
+      const next = prev.includes(shift) ? (prev.length > 1 ? prev.filter((s) => s !== shift) : prev) : [...prev, shift];
+      if (!hybridMode) {
+        setGuestMeals(Array.from({ length: MAX_GUESTS_PER_ROOM }, () => [...next]));
+      }
+      return next;
+    });
+  };
+
+  const toggleGuestShift = (guestIdx: number, shift: ShiftId) => {
+    setGuestMeals((prev) =>
+      prev.map((shifts, idx) => {
+        if (idx !== guestIdx) return shifts;
+        return shifts.includes(shift)
+          ? shifts.length > 1
+            ? shifts.filter((s) => s !== shift)
+            : shifts
+          : [...shifts, shift];
+      })
+    );
+  };
+
+  const roomToStickers = (room: RoomRecord): PrintableStickerItem[] =>
+    (room.guestBarcodes ?? []).map((g) => ({
+      id: `${room.id}-g${g.guestNumber}`,
+      hotelId: room.hotelId,
+      categoryLabel: `${t('room')} ${room.roomNumber}`,
+      guestNumber: g.guestNumber,
+      totalGuests: room.paxCount,
+      nationality: room.nationality,
+      buffetType: room.buffetType,
+      checkInDate: room.checkInDate,
+      checkOutDate: room.checkOutDate,
+      allowedShifts: getGuestAllowedShifts(g, room.allowedShifts),
+      barcodeSerial: g.serial,
+    }));
+
+  const handleSaveRoom = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!activeRoom) return;
+    setModalError('');
+
+    if (!nationality.trim()) {
+      setModalError(t('errNationalityReq'));
+      return;
+    }
+    if (activeRoom.status !== RoomStatus.CHECKED_IN && checkInDate < today) {
+      setModalError(t('errCheckInOld', { d: formatDdMmYy(today) }));
+      return;
+    }
+    if (checkOutDate < checkInDate) {
+      setModalError(t('errCheckOutBefore'));
+      return;
+    }
+
+    const effectiveGuestMeals = hybridMode
+      ? guestMeals.slice(0, paxCount)
+      : Array.from({ length: paxCount }, () => [...allowedShifts]);
+    const effectiveAllowedShifts = getUniqueShiftUnion(
+      effectiveGuestMeals.map((shifts, idx) => ({
+        guestNumber: idx + 1,
+        serial: '',
+        allowedShifts: shifts,
+      })),
+      allowedShifts
+    );
+
+    setSaving(true);
+    try {
+      const updated =
+        activeRoom.status === RoomStatus.CHECKED_IN
+          ? (
+              await api.updateRoom(activeRoom.id, {
+                nationality: nationality.trim(),
+                buffetType,
+                paxCount,
+                checkInDate,
+                checkOutDate,
+                allowedShifts: effectiveAllowedShifts,
+                guestMeals: effectiveGuestMeals,
+                notes: notes.trim(),
+              })
+            ).room
+          : (
+              await api.checkInRoom(activeRoom.id, {
+                nationality: nationality.trim(),
+                buffetType,
+                paxCount,
+                checkInDate,
+                checkOutDate,
+                allowedShifts: effectiveAllowedShifts,
+                guestMeals: effectiveGuestMeals,
+                notes: notes.trim(),
+              })
+            ).room;
+
+      setRooms((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+      setActiveRoom(updated);
+      setFeedback(
+        activeRoom.status === RoomStatus.CHECKED_IN
+          ? t('msgRoomUpdated', { n: updated.roomNumber, pax: updated.paxCount })
+          : t('msgRoomCheckedIn', { n: updated.roomNumber, pax: updated.paxCount })
+      );
+      setTimeout(() => setFeedback(''), 4500);
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : t('errNationalityReq'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCheckOut = async () => {
+    if (!activeRoom) return;
+    setSaving(true);
+    setModalError('');
+    try {
+      const res = await api.checkOutRoom(activeRoom.id);
+      setRooms((prev) => prev.map((r) => (r.id === res.room.id ? res.room : r)));
+      setActiveRoom(null);
+      setFeedback(t('msgRoomCheckedOut', { n: res.room.roomNumber }));
+      setTimeout(() => setFeedback(''), 4500);
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : t('noRoomsMatch'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const previewSerialExample =
+    activeRoom && checkOutDate
+      ? buildGuestBarcodeSerial({
+          roomNumber: activeRoom.roomNumber,
+          checkOutDate,
+          guestNumber: 1,
+        })
+      : '';
+
+  const vacantRoomsByFloor = useMemo(() => {
+    if (!copySource) return [] as Array<{ floor: number; rooms: RoomRecord[] }>;
+    const floorsMap = new Map<number, RoomRecord[]>();
+    for (const r of rooms) {
+      if (r.roomNumber === copySource.roomNumber) continue;
+      if (r.status === RoomStatus.CHECKED_IN) continue;
+      const list = floorsMap.get(r.floor) ?? [];
+      list.push(r);
+      floorsMap.set(r.floor, list);
+    }
+    return Array.from(floorsMap.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([floor, list]) => ({
+        floor,
+        rooms: list.sort((a, b) => a.roomNumber - b.roomNumber),
+      }));
+  }, [rooms, copySource]);
+
+  const totalVacantForCopy = useMemo(
+    () => vacantRoomsByFloor.reduce((sum, g) => sum + g.rooms.length, 0),
+    [vacantRoomsByFloor]
+  );
+
+  return (
+    <div className="space-y-5">
+      {/* Real Uploaded Hotel Photo Banner */}
+      <div className="relative h-40 rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#0F241D]">
+        <img
+          src={hotelCfg.imagePath}
+          alt={hotelName(selectedHotel)}
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/85 via-[#0F172A]/35 to-transparent" />
+        <div className="absolute bottom-4 start-5 end-5 flex flex-wrap items-end justify-between gap-3 text-white">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight">{hotelName(selectedHotel)}</h2>
+            <p className="text-xs text-white/85 tabular-nums">
+              {t('roomsBannerSummary', {
+                floors: hotelCfg.totalFloors,
+                last: hotelCfg.lastRoomNumber,
+                total: hotelCfg.totalRooms,
+                ci: hotelStats.checkedIn,
+                empty: hotelStats.vacant,
+              })}
+            </p>
+          </div>
+          {allowedHotels.length > 1 && (
+            <div className="flex items-center gap-1 rounded-lg bg-white/15 backdrop-blur-xs p-1 border border-white/20">
+              {allowedHotels.map((hid) => {
+                const cfg = getHotelConfig(hid);
+                return (
+                  <button
+                    key={hid}
+                    type="button"
+                    onClick={() => {
+                      setSelectedHotel(hid);
+                      setActivityRoomFilter('');
+                    }}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                      selectedHotel === hid
+                        ? 'bg-white text-[#0F172A]'
+                        : 'text-white/90 hover:bg-white/15'
+                    }`}
+                  >
+                    {hotelShortName(hid)} ({cfg.totalRooms})
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {feedback && (
+        <div className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-xs font-medium text-[#065F46]">
+          {feedback}
+        </div>
+      )}
+      {error && (
+        <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs font-medium text-[#991B1B]">
+          {error}
+        </div>
+      )}
+
+      {/* Section Submenu Tabs (All Floors / Table List / Activity Review) & Filters */}
+      <div className="rounded-xl bg-white border border-[#E2E8F0] p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div role="tablist" aria-label={t('navRooms')} className="inline-flex items-center gap-1 rounded-lg bg-[#E2E8F0]/70 p-1">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'floors'}
+              onClick={() => setViewMode('floors')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                viewMode === 'floors' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              <Grid3X3 className="w-3.5 h-3.5" />
+              {t('allFloorsTab', { n: hotelCfg.totalFloors })}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'table'}
+              onClick={() => setViewMode('table')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                viewMode === 'table' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              <List className="w-3.5 h-3.5" />
+              {t('tableListTab')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'activity'}
+              onClick={() => setViewMode('activity')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                viewMode === 'activity' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              <History className="w-3.5 h-3.5" />
+              {t('activityReviewTab')}
+            </button>
+          </div>
+
+          <p className="text-xs text-[#64748B] tabular-nums">
+            {selectedHotel === HotelId.ROYAL_MAJESTIC ? t('rowsPerFloorRM') : t('rowsPerFloorAM')}
+          </p>
+        </div>
+
+        {viewMode !== 'activity' && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-[#F1F5F9]">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#94A3B8] absolute start-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t('roomSearchPlaceholder')}
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white ps-9 pe-3 py-2 text-xs text-[#0F172A]"
+              />
+            </div>
+
+            <select
+              aria-label={t('allRoomStatuses')}
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'ALL' | RoomStatus)}
+              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
+            >
+              <option value="ALL">{t('allRoomStatuses')}</option>
+              <option value={RoomStatus.CHECKED_IN}>{t('checkedIn')}</option>
+              <option value={RoomStatus.VACANT}>{t('emptyVacant')}</option>
+            </select>
+
+            <select
+              aria-label={t('allBuffetTypes')}
+              value={buffetFilter}
+              onChange={(e) => setBuffetFilter(e.target.value as 'ALL' | BuffetType)}
+              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
+            >
+              <option value="ALL">{t('allBuffetTypes')}</option>
+              <option value={BuffetType.INDONESIAN}>{t('indonesianBuffet')}</option>
+              <option value={BuffetType.ARABIC}>{t('arabicBuffet')}</option>
+            </select>
+          </div>
+        )}
+      </div>
+
+      {/* Rooms View */}
+      {viewMode === 'activity' ? (
+        <RoomActivityPanel hotelId={selectedHotel} initialRoomFilter={activityRoomFilter} />
+      ) : loading ? (
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-44 rounded-xl bg-white border border-[#E2E8F0] animate-pulse" />
+          ))}
+        </div>
+      ) : filteredRooms.length === 0 ? (
+        <div className="rounded-xl bg-white border border-[#E2E8F0] p-10 text-center text-sm text-[#64748B]">
+          {t('noRoomsMatch')}
+        </div>
+      ) : viewMode === 'floors' ? (
+        <div className="space-y-4" data-testid="all-floors-list">
+          {floorSections.map((section) => (
+            <section
+              key={section.floor}
+              data-testid={`floor-section-${section.floor}`}
+              className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden"
+            >
+              <div className="px-4 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <h3 className="text-sm font-semibold text-[#0F172A]">{t('floorN', { n: section.floor })}</h3>
+                  <span className="text-xs text-[#64748B] tabular-nums">
+                    <span className="font-mono inline-block" dir="ltr">
+                      {section.firstRoom}–{section.lastRoom}
+                    </span>{' '}
+                    ({t('roomsCount', { n: section.totalOnFloor })})
+                  </span>
+                </div>
+                <span className="text-xs font-medium tabular-nums text-[#065F46]">
+                  {t('floorCheckedInEmpty', {
+                    ci: section.checkedInOnFloor,
+                    empty: section.totalOnFloor - section.checkedInOnFloor,
+                  })}
+                </span>
+              </div>
+
+              <div className="p-3 space-y-2 overflow-x-auto">
+                {section.rows.map((rowRooms, rowIdx) => (
+                  <div
+                    key={rowIdx}
+                    data-testid={`floor-${section.floor}-row-${rowIdx + 1}`}
+                    className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2 min-w-[260px]"
+                  >
+                    {rowRooms.map((room) => {
+                      const isCheckedIn = room.status === RoomStatus.CHECKED_IN;
+                      return (
+                        <button
+                          key={room.id}
+                          type="button"
+                          onClick={() => openRoomModal(room)}
+                          className={`text-start rounded-lg border px-2.5 py-2 transition-colors flex flex-col justify-between min-h-[76px] ${
+                            isCheckedIn
+                              ? 'bg-[#ECFDF5] border-[#A7F3D0] hover:border-[#065F46]'
+                              : 'bg-white border-[#E2E8F0] hover:border-[#94A3B8]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-mono text-xs font-semibold text-[#0F172A] tabular-nums" dir="ltr">
+                              {room.roomNumber}
+                            </span>
+                            <span
+                              className={`text-[10px] font-semibold tabular-nums whitespace-nowrap ${
+                                isCheckedIn ? 'text-[#065F46]' : 'text-[#94A3B8]'
+                              }`}
+                            >
+                              {isCheckedIn ? t('paxShort', { n: room.paxCount }) : t('empty')}
+                            </span>
+                          </div>
+
+                          {isCheckedIn ? (
+                            <div className="mt-1">
+                              <p className="text-[11px] font-medium text-[#0F172A] truncate">
+                                {nationalityLabel(room.nationality)}
+                              </p>
+                              <p className="text-[10px] text-[#475569] truncate">
+                                {room.buffetType === BuffetType.INDONESIAN
+                                  ? t('indoShort')
+                                  : buffetLabel(BuffetType.ARABIC)}{' '}
+                                · <span dir="ltr" className="font-mono inline-block">{formatDdMmYy(room.checkInDate)}</span>
+                              </p>
+                            </div>
+                          ) : (
+                            <p className="mt-1 text-[10px] text-[#94A3B8]">{t('checkInAction')}</p>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-start text-xs">
+              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+                <tr>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('room')}</th>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('status')}</th>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('nationality')}</th>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('buffet')}</th>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('pax')}</th>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('checkInDdMmYy')}</th>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('primarySerial')}</th>
+                  <th className="py-2.5 px-4 font-medium text-end">{t('actions')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F1F5F9]">
+                {filteredRooms.map((room) => (
+                  <tr key={room.id} className="hover:bg-[#F8FAFC]">
+                    <td className="py-2.5 px-4 font-mono font-semibold text-[#0F172A] tabular-nums" dir="ltr">
+                      {room.roomNumber}
+                    </td>
+                    <td className="py-2.5 px-4 whitespace-nowrap">
+                      <span className={`font-medium ${room.status === RoomStatus.CHECKED_IN ? 'text-[#065F46]' : 'text-[#64748B]'}`}>
+                        {room.status === RoomStatus.CHECKED_IN ? t('checkedIn') : t('empty')}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-4 text-[#0F172A]">
+                      {room.nationality ? nationalityLabel(room.nationality) : '—'}
+                    </td>
+                    <td className="py-2.5 px-4 text-[#475569]">
+                      {room.status === RoomStatus.CHECKED_IN ? buffetLabel(room.buffetType) : '—'}
+                    </td>
+                    <td className="py-2.5 px-4 tabular-nums text-[#334155]" dir="ltr">
+                      {room.status === RoomStatus.CHECKED_IN ? `${room.paxCount} / 5` : '—'}
+                    </td>
+                    <td className="py-2.5 px-4 font-mono text-[11px] tabular-nums text-[#475569] whitespace-nowrap" dir="ltr">
+                      {room.status === RoomStatus.CHECKED_IN ? formatDdMmYy(room.checkInDate) : '—'}
+                    </td>
+                    <td className="py-2.5 px-4 font-mono text-[11px] text-[#334155] whitespace-nowrap" dir="ltr">
+                      {room.guestBarcodes?.[0]?.serial || '—'}
+                    </td>
+                    <td className="py-2.5 px-4 text-end whitespace-nowrap">
+                      <div className="inline-flex items-center gap-3">
+                        {room.status === RoomStatus.CHECKED_IN && (
+                          <button
+                            type="button"
+                            onClick={() => openCopyModal(room)}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#334155] hover:text-[#0F172A] hover:underline"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                            {t('copy')}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openRoomModal(room)}
+                          className="text-xs font-medium text-[#065F46] hover:underline"
+                        >
+                          {room.status === RoomStatus.CHECKED_IN ? t('manageAction') : t('checkInAction')}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Room Check-In / Edit Modal */}
+      {activeRoom && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('manageRoomTitle', { n: activeRoom.roomNumber })}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-4"
+          onClick={() => setActiveRoom(null)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-xl bg-white border border-[#E2E8F0] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0]">
+              <div>
+                <h2 className="text-base font-semibold text-[#0F172A] tabular-nums">
+                  {hotelName(selectedHotel)} · {t('room')} <span dir="ltr" className="inline-block">{activeRoom.roomNumber}</span>
+                </h2>
+                <p className="text-xs text-[#64748B]">
+                  {t('roomModalSubtitle', { floor: activeRoom.floor })}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const rn = String(activeRoom.roomNumber);
+                    setActiveRoom(null);
+                    setActivityRoomFilter(rn);
+                    setViewMode('activity');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC]"
+                >
+                  <History className="w-3.5 h-3.5" />
+                  {t('roomActivityTab')}
+                </button>
+                <button
+                  type="button"
+                  aria-label={t('close')}
+                  onClick={() => setActiveRoom(null)}
+                  className="p-2 rounded-lg text-[#64748B] hover:bg-[#F1F5F9]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+              {activeRoom.status === RoomStatus.CHECKED_IN && activeRoom.guestBarcodes.length > 0 && (
+                <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-[#0F172A]">
+                      {t('generatedGuestBarcodes', { n: activeRoom.guestBarcodes.length })}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openCopyModal(activeRoom)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#F1F5F9]"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        {t('copyToOtherRooms')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPrintRecordIds(activeRoom.printRecordId ? [activeRoom.printRecordId] : []);
+                          setPrintItems(roomToStickers(activeRoom));
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#065F46] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#047857]"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        {t('printLabelsBtn')}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {activeRoom.guestBarcodes.map((g) => (
+                      <div key={g.guestNumber} className="rounded border border-[#E2E8F0] bg-white p-2.5 text-center">
+                        <p className="text-[10px] font-semibold text-[#065F46] mb-1">
+                          {hotelShortName(selectedHotel)} · {t('guestOfTotal', { g: g.guestNumber, t: activeRoom.paxCount })} ·{' '}
+                          {getGuestAllowedShifts(g, activeRoom.allowedShifts)
+                            .map((s) => shiftLabel(s))
+                            .join(' / ')}
+                        </p>
+                        <div dir="ltr">
+                          <BarcodeSvg value={g.serial} height={38} className="w-full" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {modalError && (
+                <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
+                  {modalError}
+                </div>
+              )}
+
+              <form onSubmit={handleSaveRoom} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="room-pax" className="block text-xs font-medium text-[#334155]">
+                      {t('guestsInRoom')}
+                    </label>
+                    <select
+                      id="room-pax"
+                      value={paxCount}
+                      onChange={(e) => setPaxCount(Number(e.target.value))}
+                      className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A] tabular-nums"
+                    >
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <option key={n} value={n}>
+                          {t('guestOptionLabel', { n })}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="room-buffet" className="block text-xs font-medium text-[#334155]">
+                      {t('buffetType')}
+                    </label>
+                    <select
+                      id="room-buffet"
+                      value={buffetType}
+                      onChange={(e) => setBuffetType(e.target.value as BuffetType)}
+                      className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A]"
+                    >
+                      <option value={BuffetType.INDONESIAN}>{t('indonesianBuffet')}</option>
+                      <option value={BuffetType.ARABIC}>{t('arabicBuffet')}</option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label htmlFor="room-nationality" className="block text-xs font-medium text-[#334155]">
+                      {t('nationality')}
+                    </label>
+                    <select
+                      id="room-nationality"
+                      value={nationality}
+                      onChange={(e) => setNationality(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A]"
+                    >
+                      {COMMON_NATIONALITIES.map((nat) => (
+                        <option key={nat} value={nat}>
+                          {nationalityLabel(nat)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="room-checkin" className="block text-xs font-medium text-[#334155]">
+                      {t('checkInDateLabel')}
+                    </label>
+                    <DatePickerDdMmYy
+                      id="room-checkin"
+                      required
+                      min={activeRoom.status === RoomStatus.CHECKED_IN && activeRoom.checkInDate < today ? activeRoom.checkInDate : today}
+                      value={checkInDate}
+                      onChange={(val) => {
+                        if (!val) return;
+                        setCheckInDate(val);
+                        if (checkOutDate < val) setCheckOutDate(val);
+                      }}
+                      className="mt-1 w-full"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="room-checkout" className="block text-xs font-medium text-[#334155]">
+                      {t('checkOutDateLabel', { d: formatDdMmYy(checkOutDate) })}
+                    </label>
+                    <DatePickerDdMmYy
+                      id="room-checkout"
+                      required
+                      min={checkInDate || today}
+                      value={checkOutDate}
+                      onChange={(val) => {
+                        if (val) setCheckOutDate(val);
+                      }}
+                      className="mt-1 w-full"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-[#334155]">
+                        {t('mealEligibleShifts')}
+                      </span>
+                      <label className="inline-flex items-center gap-2 text-xs font-medium text-[#065F46] cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={hybridMode}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setHybridMode(next);
+                            if (next) {
+                              setGuestMeals((prev) =>
+                                prev.map((arr) => (arr.length > 0 ? arr : [...allowedShifts]))
+                              );
+                            } else {
+                              setGuestMeals(Array.from({ length: MAX_GUESTS_PER_ROOM }, () => [...allowedShifts]));
+                            }
+                          }}
+                          className="rounded border-[#CBD5E1] text-[#065F46]"
+                        />
+                        {t('hybridModeLabel')}
+                      </label>
+                    </div>
+
+                    {!hybridMode ? (
+                      <div className="grid grid-cols-3 gap-2">
+                        {ALL_SHIFTS.map((shift) => {
+                          const checked = allowedShifts.includes(shift);
+                          return (
+                            <button
+                              key={shift}
+                              type="button"
+                              onClick={() => toggleShift(shift)}
+                              className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                                checked
+                                  ? 'border-[#065F46] bg-[#ECFDF5] text-[#065F46]'
+                                  : 'border-[#CBD5E1] bg-white text-[#475569]'
+                              }`}
+                            >
+                              {shiftLabel(shift)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-2">
+                        <p className="text-[11px] text-[#64748B]">{t('hybridModeHint')}</p>
+                        {Array.from({ length: paxCount }, (_, idx) => {
+                          const gNum = idx + 1;
+                          const gShifts = guestMeals[idx] ?? [...allowedShifts];
+                          const gSerial = checkOutDate
+                            ? buildGuestBarcodeSerial({
+                                roomNumber: activeRoom.roomNumber,
+                                checkOutDate,
+                                guestNumber: gNum,
+                              })
+                            : '';
+                          return (
+                            <div
+                              key={gNum}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E2E8F0] bg-white px-3 py-2"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-[#0F172A]">{t('guestLabelN', { n: gNum })}</p>
+                                {gSerial && (
+                                  <p className="font-mono text-[10px] text-[#64748B]" dir="ltr">{gSerial}</p>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                {ALL_SHIFTS.map((shift) => {
+                                  const active = gShifts.includes(shift);
+                                  return (
+                                    <button
+                                      key={shift}
+                                      type="button"
+                                      data-testid={`guest-${gNum}-shift-${shift}`}
+                                      onClick={() => toggleGuestShift(idx, shift)}
+                                      className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                                        active
+                                          ? 'border-[#065F46] bg-[#ECFDF5] text-[#065F46]'
+                                          : 'border-[#CBD5E1] bg-white text-[#475569] hover:border-[#94A3B8]'
+                                      }`}
+                                    >
+                                      {shiftLabel(shift)}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {previewSerialExample && (
+                    <div className="sm:col-span-2 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-3.5 py-2.5 text-xs">
+                      <span className="text-[#64748B]">{t('serialPreviewLabel')} </span>
+                      <span className="font-mono font-semibold text-[#0F172A] inline-block" dir="ltr">
+                        {previewSerialExample}
+                        {paxCount > 1
+                          ? ` … ${buildGuestBarcodeSerial({
+                              roomNumber: activeRoom.roomNumber,
+                              checkOutDate,
+                              guestNumber: paxCount,
+                            })}`
+                          : ''}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E2E8F0]">
+                  {activeRoom.status === RoomStatus.CHECKED_IN ? (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={handleCheckOut}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#991B1B] hover:bg-[#FEE2E2]"
+                    >
+                      <UserMinus className="w-3.5 h-3.5" />
+                      {t('checkOutResetEmpty')}
+                    </button>
+                  ) : (
+                    <span className="text-xs text-[#64748B]">
+                      {t('queuedPrintCenterHint')}
+                    </span>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#065F46] px-4 py-2 text-xs font-medium text-white hover:bg-[#047857] disabled:opacity-60"
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    {saving
+                      ? t('saving')
+                      : activeRoom.status === RoomStatus.CHECKED_IN
+                      ? t('saveUpdateBarcodes')
+                      : t('checkInCreateNBarcodes', { n: paxCount })}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Copy Room Data Modal */}
+      {copySource && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('copyRoomHeader', { n: copySource.roomNumber })}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0F172A]/50 p-4"
+          onClick={() => setCopySource(null)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-xl bg-white border border-[#E2E8F0] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0]">
+              <div>
+                <h3 className="text-base font-semibold text-[#0F172A]">
+                  {t('copyRoomHeader', { n: copySource.roomNumber })}
+                </h3>
+                <p className="text-xs text-[#64748B]">
+                  {buffetLabel(copySource.buffetType)} · {nationalityLabel(copySource.nationality)} ·{' '}
+                  {t('paxCount', { n: copySource.paxCount })} · {t('checkIn')}{' '}
+                  <span dir="ltr" className="font-mono inline-block">{formatDdMmYy(copySource.checkInDate)}</span> ·{' '}
+                  {mealSummaryLabel(copySource.guestBarcodes, copySource.allowedShifts)}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={t('close')}
+                onClick={() => setCopySource(null)}
+                className="p-2 rounded-lg text-[#64748B] hover:bg-[#F1F5F9]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmCopy} className="flex-1 overflow-y-auto p-6 space-y-4">
+              {copyError && (
+                <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
+                  {copyError}
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="copy-rooms-input" className="block text-xs font-medium text-[#334155]">
+                  {t('copyRoomInputLabel')}
+                </label>
+                <input
+                  id="copy-rooms-input"
+                  type="text"
+                  dir="ltr"
+                  value={copyManualInput}
+                  onChange={(e) => setCopyManualInput(e.target.value)}
+                  placeholder={t('copyRoomInputPlaceholder')}
+                  className="mt-1 w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-mono text-[#0F172A]"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <p className="text-xs font-medium text-[#334155]">
+                    {t('copyRoomAvailable', { n: totalVacantForCopy })}
+                  </p>
+                  {copySelectedTargets.size > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setCopySelectedTargets(new Set())}
+                      className="text-[11px] font-medium text-[#065F46] hover:underline"
+                    >
+                      {t('clearCount', { n: copySelectedTargets.size })}
+                    </button>
+                  )}
+                </div>
+                <div className="max-h-72 overflow-y-auto p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] space-y-3">
+                  {vacantRoomsByFloor.length === 0 ? (
+                    <p className="text-xs text-[#64748B] text-center py-4">
+                      {t('allRoomsOccupied')}
+                    </p>
+                  ) : (
+                    vacantRoomsByFloor.map((group) => (
+                      <div key={group.floor} className="space-y-1.5" data-testid={`copy-floor-${group.floor}`}>
+                        <p className="text-[11px] font-semibold text-[#475569]">
+                          {t('floorEmptyCount', { floor: group.floor, n: group.rooms.length })}
+                        </p>
+                        <div className="grid grid-cols-5 sm:grid-cols-9 gap-1.5">
+                          {group.rooms.map((r) => {
+                            const selected = copySelectedTargets.has(r.roomNumber);
+                            return (
+                              <button
+                                key={r.id}
+                                type="button"
+                                dir="ltr"
+                                data-testid={`copy-room-btn-${r.roomNumber}`}
+                                onClick={() => toggleCopyRoom(r.roomNumber)}
+                                className={`rounded-md border px-2 py-1.5 font-mono text-xs font-medium tabular-nums transition-colors ${
+                                  selected
+                                    ? 'border-[#065F46] bg-[#065F46] text-white'
+                                    : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#065F46]'
+                                }`}
+                              >
+                                {r.roomNumber}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  onClick={() => setCopySource(null)}
+                  className="rounded-lg border border-[#CBD5E1] px-4 py-2 text-xs font-medium text-[#334155]"
+                >
+                  {t('cancel')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={copySaving}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#065F46] px-4 py-2 text-xs font-medium text-white hover:bg-[#047857] disabled:opacity-60"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  {copySaving ? t('copying') : t('copyConfirmBtn')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {printItems && (
+        <PrintBarcodeModal
+          items={printItems}
+          onClose={() => setPrintItems(null)}
+          onPrinted={async () => {
+            if (printRecordIds.length > 0) {
+              await api.markPrintRecordsPrinted(printRecordIds);
+            }
+          }}
+          heading={t('printRoomLabelsHeading', { n: activeRoom?.roomNumber ?? '' })}
+        />
+      )}
+    </div>
+  );
+}

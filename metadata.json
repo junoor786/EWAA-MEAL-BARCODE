@@ -1,0 +1,6 @@
+{
+  "name": "EWAA Barcode Program",
+  "description": "Restaurant entry barcode management and shift validation system for Royal Majestic and Al Manara Hotels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

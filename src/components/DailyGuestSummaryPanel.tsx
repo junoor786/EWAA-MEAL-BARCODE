@@ -1,0 +1,390 @@
+import { useEffect, useState } from 'react';
+import { Download, FileDown, RefreshCw } from 'lucide-react';
+import { api } from '../lib/api';
+import { addDaysToDateKey, formatDdMmYy, getGmt3DateKey, getHotelConfig } from '../lib/hotel';
+import { useI18n } from '../lib/i18n';
+import { downloadDailyGuestSummaryPdf } from '../lib/pdfReports';
+import { DailyGuestSummaryPayload, HotelId } from '../lib/types';
+import { DatePickerDdMmYy } from './DatePickerDdMmYy';
+
+interface DailyGuestSummaryPanelProps {
+  allowedHotels: HotelId[];
+  defaultHotel: 'ALL' | HotelId;
+  clockMs: number;
+  onSelectDay?: (date: string) => void;
+}
+
+function escapeCsvCell(val: string | number | null): string {
+  const s = val === null ? '' : String(val);
+  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+export function DailyGuestSummaryPanel({
+  allowedHotels,
+  defaultHotel,
+  clockMs,
+  onSelectDay,
+}: DailyGuestSummaryPanelProps) {
+  const { t, hotelShortName } = useI18n();
+  const today = getGmt3DateKey(clockMs);
+  const [startDate, setStartDate] = useState(addDaysToDateKey(today, -3));
+  const [endDate, setEndDate] = useState(addDaysToDateKey(today, 6));
+  const [hotelFilter, setHotelFilter] = useState<'ALL' | HotelId>(defaultHotel);
+
+  const [data, setData] = useState<DailyGuestSummaryPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadSummary = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await api.getDailyGuestSummary({
+        startDate,
+        endDate,
+        hotelId: hotelFilter,
+      });
+      setData(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('noDailySummary'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSummary();
+  }, [startDate, endDate, hotelFilter]);
+
+  const applyPreset = (fromOffset: number, toOffset: number) => {
+    setStartDate(addDaysToDateKey(today, fromOffset));
+    setEndDate(addDaysToDateKey(today, toOffset));
+  };
+
+  const pdfHotelLabel =
+    hotelFilter === 'ALL' ? 'Both Hotels (Royal Majestic & Al Manara)' : getHotelConfig(hotelFilter).name;
+
+  const handleDownloadPdf = () => {
+    if (!data) return;
+    downloadDailyGuestSummaryPdf(data, { hotelLabel: pdfHotelLabel, clockMs });
+  };
+
+  const handleExportCsv = () => {
+    if (!data) return;
+    const header = [
+      'Date (ddmmyy GMT+3)',
+      'Active Rooms',
+      'Room Pax',
+      'Special Pax',
+      'Total Eligible Pax',
+      'Indonesian Eligible',
+      'Arabic Eligible',
+      'Breakfast Served',
+      'Breakfast Eligible',
+      'Lunch Served',
+      'Lunch Eligible',
+      'Dinner Served',
+      'Dinner Eligible',
+      'Total Served',
+      'Total Remaining',
+      'Rejected Scans',
+      'Duplicate Scans',
+    ];
+    const rows = data.days.map((d) => [
+      formatDdMmYy(d.date),
+      d.activeRoomsCount,
+      d.roomGuests,
+      d.specialGuests,
+      d.totalEligibleGuests,
+      d.indonesianEligible,
+      d.arabicEligible,
+      d.breakfastServed,
+      d.breakfastEligible,
+      d.lunchServed,
+      d.lunchEligible,
+      d.dinnerServed,
+      d.dinnerEligible,
+      d.totalServed,
+      d.totalRemaining,
+      d.rejectedScans,
+      d.duplicateScans,
+    ]);
+    const csv = [header, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ewaa-daily-guest-summary-${formatDdMmYy(startDate)}-to-${formatDdMmYy(endDate)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const totals = data?.totals;
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl bg-white border border-[#E2E8F0] p-4 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-[#0F172A]">{t('dailySummaryHeading')}</h3>
+            <p className="text-xs text-[#64748B]">{t('dailySummaryDesc')}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={loadSummary}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC]"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              {t('refresh')}
+            </button>
+            <button
+              type="button"
+              disabled={!data || data.days.length === 0}
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC] disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5" />
+              {t('exportCsv')}
+            </button>
+            <button
+              type="button"
+              disabled={!data || data.days.length === 0}
+              onClick={handleDownloadPdf}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#065F46] px-4 py-2 text-xs font-medium text-white hover:bg-[#047857] disabled:opacity-50"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              {t('downloadPdf')}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F1F5F9]">
+          <span className="text-[11px] font-medium text-[#64748B] me-1">{t('quickRange')}</span>
+          <button
+            type="button"
+            onClick={() => applyPreset(0, 6)}
+            className="px-2.5 py-1 rounded-md border border-[#CBD5E1] text-xs text-[#334155] hover:bg-[#F8FAFC]"
+          >
+            {t('next7Days')}
+          </button>
+          <button
+            type="button"
+            onClick={() => applyPreset(-6, 0)}
+            className="px-2.5 py-1 rounded-md border border-[#CBD5E1] text-xs text-[#334155] hover:bg-[#F8FAFC]"
+          >
+            {t('last7Days')}
+          </button>
+          <button
+            type="button"
+            onClick={() => applyPreset(-19, 0)}
+            className="px-2.5 py-1 rounded-md border border-[#CBD5E1] text-xs text-[#334155] hover:bg-[#F8FAFC]"
+          >
+            {t('last20Days')}
+          </button>
+          <button
+            type="button"
+            onClick={() => applyPreset(-3, 10)}
+            className="px-2.5 py-1 rounded-md border border-[#CBD5E1] text-xs text-[#334155] hover:bg-[#F8FAFC]"
+          >
+            {t('window14Days')}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label htmlFor="daily-start" className="block text-[11px] font-medium text-[#64748B] mb-1">
+              {t('startDateGmt3')}
+            </label>
+            <DatePickerDdMmYy
+              id="daily-start"
+              value={startDate}
+              onChange={(val) => {
+                if (val) setStartDate(val);
+              }}
+              className="w-full"
+            />
+          </div>
+          <div>
+            <label htmlFor="daily-end" className="block text-[11px] font-medium text-[#64748B] mb-1">
+              {t('endDateGmt3')}
+            </label>
+            <DatePickerDdMmYy
+              id="daily-end"
+              value={endDate}
+              min={startDate}
+              onChange={(val) => {
+                if (val) setEndDate(val);
+              }}
+              className="w-full"
+            />
+          </div>
+          {allowedHotels.length > 1 && (
+            <div>
+              <label htmlFor="daily-hotel" className="block text-[11px] font-medium text-[#64748B] mb-1">
+                {t('hotel')}
+              </label>
+              <select
+                id="daily-hotel"
+                value={hotelFilter}
+                onChange={(e) => setHotelFilter(e.target.value as 'ALL' | HotelId)}
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
+              >
+                <option value="ALL">{t('bothHotels')}</option>
+                {allowedHotels.map((hid) => (
+                  <option key={hid} value={hid}>{hotelShortName(hid)}</option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs font-medium text-[#991B1B]">
+          {error}
+        </div>
+      )}
+
+      {totals && (
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
+            <p className="text-[11px] text-[#64748B]">{t('daysInSummary')}</p>
+            <p className="mt-1 text-2xl font-semibold text-[#0F172A] tabular-nums">{totals.totalDays}</p>
+          </div>
+          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
+            <p className="text-[11px] text-[#64748B]">{t('eligibleGuestDays')}</p>
+            <p className="mt-1 text-2xl font-semibold text-[#0F172A] tabular-nums">{totals.sumEligibleGuestDays}</p>
+            <p className="text-[11px] text-[#64748B] tabular-nums">
+              {t('roomSpecialSplit', { room: totals.sumRoomGuestDays, special: totals.sumSpecialGuestDays })}
+            </p>
+          </div>
+          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
+            <p className="text-[11px] text-[#64748B]">{t('totalMealSlotsLabel')}</p>
+            <p className="mt-1 text-2xl font-semibold text-[#334155] tabular-nums">{totals.sumMealSlotsEligible}</p>
+          </div>
+          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
+            <p className="text-[11px] text-[#64748B]">{t('totalServedLabel')}</p>
+            <p className="mt-1 text-2xl font-semibold text-[#065F46] tabular-nums">{totals.sumServed}</p>
+            <p className="text-[11px] text-[#64748B] tabular-nums">{t('remainingLower', { n: totals.sumRemaining })}</p>
+          </div>
+          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
+            <p className="text-[11px] text-[#64748B]">{t('rejectedDuplicate')}</p>
+            <p className="mt-1 text-2xl font-semibold text-[#DC2626] tabular-nums" dir="ltr">
+              {totals.sumRejected} / {totals.sumDuplicates}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden">
+        {loading ? (
+          <div className="p-8 text-center text-sm text-[#64748B]">{t('loadingDaily')}</div>
+        ) : !data || data.days.length === 0 ? (
+          <div className="p-10 text-center text-sm text-[#64748B]">{t('noDatesInRange')}</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-start text-xs">
+              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+                <tr>
+                  <th className="py-2.5 px-4 font-medium whitespace-nowrap text-start">{t('dateDdMmYy')}</th>
+                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('roomsCol')}</th>
+                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('roomPaxCol')}</th>
+                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('specialPasses')}</th>
+                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('eligible')}</th>
+                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('indoArabicCol')}</th>
+                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('breakfastSECol')}</th>
+                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('lunchSECol')}</th>
+                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('dinnerSECol')}</th>
+                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('served')}</th>
+                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('remaining')}</th>
+                  <th className="py-2.5 px-4 font-medium text-end whitespace-nowrap">{t('actions')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F1F5F9]">
+                {data.days.map((d) => {
+                  const isToday = d.date === today;
+                  return (
+                    <tr key={d.date} className={isToday ? 'bg-[#ECFDF5]/45' : 'hover:bg-[#F8FAFC]'}>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-medium text-[#0F172A]">
+                        <span dir="ltr" className="inline-block">{formatDdMmYy(d.date)}</span>
+                        {isToday && (
+                          <span className="ms-2 font-sans text-[10px] font-semibold text-[#065F46]">{t('todayTag')}</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3 text-end tabular-nums text-[#475569]">{d.activeRoomsCount}</td>
+                      <td className="py-2.5 px-3 text-end tabular-nums text-[#0F172A]">{d.roomGuests}</td>
+                      <td className="py-2.5 px-3 text-end tabular-nums text-[#475569]">{d.specialGuests}</td>
+                      <td className="py-2.5 px-3 text-end font-semibold tabular-nums text-[#0F172A]">
+                        {d.totalEligibleGuests}
+                      </td>
+                      <td className="py-2.5 px-3 text-end tabular-nums text-[#475569] whitespace-nowrap" dir="ltr">
+                        <span className="text-[#0F766E]">{d.indonesianEligible}</span> /{' '}
+                        <span className="text-[#92400E]">{d.arabicEligible}</span>
+                      </td>
+                      <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap" dir="ltr">
+                        {d.breakfastServed} / {d.breakfastEligible}
+                      </td>
+                      <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap" dir="ltr">
+                        {d.lunchServed} / {d.lunchEligible}
+                      </td>
+                      <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap" dir="ltr">
+                        {d.dinnerServed} / {d.dinnerEligible}
+                      </td>
+                      <td className="py-2.5 px-3 text-end font-semibold tabular-nums text-[#065F46]">
+                        {d.totalServed}
+                      </td>
+                      <td className="py-2.5 px-3 text-end tabular-nums text-[#475569]">{d.totalRemaining}</td>
+                      <td className="py-2.5 px-4 text-end whitespace-nowrap">
+                        {onSelectDay && (
+                          <button
+                            type="button"
+                            onClick={() => onSelectDay(d.date)}
+                            className="text-xs font-medium text-[#065F46] hover:underline"
+                          >
+                            {t('guestListBtn')}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              {totals && (
+                <tfoot className="bg-[#ECFDF5] border-t border-[#A7F3D0] font-semibold text-[#065F46]">
+                  <tr>
+                    <td className="py-2.5 px-4 whitespace-nowrap">{t('totalDaysRow', { n: totals.totalDays })}</td>
+                    <td className="py-2.5 px-3 text-end tabular-nums">—</td>
+                    <td className="py-2.5 px-3 text-end tabular-nums">{totals.sumRoomGuestDays}</td>
+                    <td className="py-2.5 px-3 text-end tabular-nums">{totals.sumSpecialGuestDays}</td>
+                    <td className="py-2.5 px-3 text-end tabular-nums">{totals.sumEligibleGuestDays}</td>
+                    <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap" dir="ltr">
+                      {totals.sumIndonesianEligible} / {totals.sumArabicEligible}
+                    </td>
+                    <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap" dir="ltr">
+                      {totals.sumBreakfastServed} / {totals.sumBreakfastEligible}
+                    </td>
+                    <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap" dir="ltr">
+                      {totals.sumLunchServed} / {totals.sumLunchEligible}
+                    </td>
+                    <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap" dir="ltr">
+                      {totals.sumDinnerServed} / {totals.sumDinnerEligible}
+                    </td>
+                    <td className="py-2.5 px-3 text-end tabular-nums">{totals.sumServed}</td>
+                    <td className="py-2.5 px-3 text-end tabular-nums">{totals.sumRemaining}</td>
+                    <td className="py-2.5 px-4" />
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

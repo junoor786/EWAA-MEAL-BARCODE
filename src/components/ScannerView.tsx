@@ -1,0 +1,383 @@
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, ScanLine, XCircle } from 'lucide-react';
+import { api } from '../lib/api';
+import {
+  formatDdMmYy,
+  getActiveShift,
+  getGmt3DateKey,
+  HOTEL_LIST,
+  SHIFTS,
+} from '../lib/hotel';
+import { useI18n } from '../lib/i18n';
+import {
+  HotelId,
+  ScanLogRecord,
+  ScanResultStatus,
+  ShiftId,
+  UserPublic,
+  UserRole,
+} from '../lib/types';
+
+interface ScannerViewProps {
+  user: UserPublic;
+  initialHotelId?: HotelId;
+  clockMs: number;
+}
+
+export function ScannerView({ user, initialHotelId, clockMs }: ScannerViewProps) {
+  const {
+    t,
+    hotelName,
+    hotelShortName,
+    shiftLabel,
+    buffetLabel,
+    nationalityLabel,
+    scanResultLabel,
+  } = useI18n();
+
+  const allowedHotels = useMemo(
+    () => (user.role === UserRole.SUPERADMIN ? HOTEL_LIST.map((h) => h.id) : user.hotelIds),
+    [user]
+  );
+
+  const [selectedHotel, setSelectedHotel] = useState<'ALL' | HotelId>(
+    allowedHotels.length === 1
+      ? allowedHotels[0]
+      : initialHotelId && allowedHotels.includes(initialHotelId)
+      ? initialHotelId
+      : 'ALL'
+  );
+  const [selectedShift, setSelectedShift] = useState<'AUTO' | ShiftId>('AUTO');
+  const [barcodeInput, setBarcodeInput] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [error, setError] = useState('');
+  const [lastScan, setLastScan] = useState<ScanLogRecord | null>(null);
+  const [todayEntries, setTodayEntries] = useState<ScanLogRecord[]>([]);
+  const [summary, setSummary] = useState({ served: 0, eligible: 0, duplicate: 0, rejected: 0 });
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const liveShift = getActiveShift(clockMs);
+  const today = getGmt3DateKey(clockMs);
+
+  const loadTodayEntries = async () => {
+    try {
+      const res = await api.getScanReport({
+        date: today,
+        hotelId: selectedHotel,
+      });
+      setTodayEntries(res.scans);
+      const activeShiftKey = selectedShift === 'AUTO' ? liveShift : selectedShift;
+      const shiftRow = activeShiftKey
+        ? res.shiftBreakdown.find((s) => s.shift === activeShiftKey)
+        : null;
+      setSummary({
+        served: shiftRow ? shiftRow.servedGuests : res.summary.totalMealSlotsServed,
+        eligible: shiftRow ? shiftRow.eligibleGuests : res.summary.totalMealSlotsEligible,
+        duplicate: res.summary.duplicateScans,
+        rejected: res.summary.deniedScans,
+      });
+    } catch {
+      // Quietly handle transient refresh error
+    }
+  };
+
+  useEffect(() => {
+    loadTodayEntries();
+    inputRef.current?.focus();
+    const timer = window.setInterval(loadTodayEntries, 10000);
+    return () => window.clearInterval(timer);
+  }, [selectedHotel, selectedShift, today]);
+
+  const submitBarcode = async (serial: string) => {
+    const trimmed = serial.trim();
+    if (!trimmed) return;
+    setVerifying(true);
+    setError('');
+    try {
+      const res = await api.verifyScan({
+        barcodeSerial: trimmed,
+        selectedShift,
+        selectedHotelId: selectedHotel,
+      });
+      setLastScan(res.scan);
+      setBarcodeInput('');
+      setTodayEntries((prev) => [res.scan, ...prev]);
+      setSummary((prev) => ({
+        served: prev.served + (res.scan.result === ScanResultStatus.APPROVED ? res.scan.paxCount : 0),
+        eligible: prev.eligible,
+        duplicate: prev.duplicate + (res.scan.result === ScanResultStatus.DUPLICATE ? 1 : 0),
+        rejected: prev.rejected + (res.scan.result === ScanResultStatus.DENIED ? 1 : 0),
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('verdictRejected'));
+    } finally {
+      setVerifying(false);
+      setTimeout(() => inputRef.current?.focus(), 50);
+    }
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    submitBarcode(barcodeInput);
+  };
+
+  const isApproved = lastScan?.result === ScanResultStatus.APPROVED;
+
+  return (
+    <div className="space-y-6">
+      {/* Scanner Input Card */}
+      <section className="rounded-xl bg-white border border-[#E2E8F0] p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+          <div>
+            <h2 className="text-base font-semibold text-[#0F172A]">{t('scannerConsoleTitle')}</h2>
+            <p className="text-xs text-[#64748B] mt-0.5 tabular-nums">
+              {t('scannerLiveStatus', {
+                shift: liveShift ? shiftLabel(liveShift) : t('betweenShifts'),
+                date: formatDdMmYy(today),
+              })}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {allowedHotels.length > 1 && (
+              <select
+                aria-label={t('restaurantHotel')}
+                value={selectedHotel}
+                onChange={(e) => setSelectedHotel(e.target.value as 'ALL' | HotelId)}
+                className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs text-[#0F172A]"
+              >
+                <option value="ALL">{t('allHotels')}</option>
+                {allowedHotels.map((hid) => (
+                  <option key={hid} value={hid}>
+                    {hotelName(hid)}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <select
+              aria-label={t('shift')}
+              value={selectedShift}
+              onChange={(e) => setSelectedShift(e.target.value as 'AUTO' | ShiftId)}
+              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs text-[#0F172A]"
+            >
+              <option value="AUTO">
+                {t('autoShift', { shift: liveShift ? shiftLabel(liveShift) : t('offShift') })}
+              </option>
+              {SHIFTS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {shiftLabel(s.id)} ({s.displayRange})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <label htmlFor="scanner-input" className="block text-xs font-medium text-[#334155]">
+            {t('scanInputLabel')}
+          </label>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <div className="relative flex-1">
+              <ScanLine className="w-4 h-4 text-[#065F46] absolute start-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                ref={inputRef}
+                id="scanner-input"
+                type="text"
+                dir="ltr"
+                autoFocus
+                autoComplete="off"
+                value={barcodeInput}
+                onChange={(e) => setBarcodeInput(e.target.value)}
+                placeholder="101-1-301226"
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white ps-10 pe-4 py-3 font-mono text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#065F46] focus:outline-none focus:ring-2 focus:ring-[#065F46]/20"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={verifying || !barcodeInput.trim()}
+              className="rounded-lg bg-[#065F46] px-6 py-3 text-sm font-medium text-white hover:bg-[#047857] disabled:opacity-50 whitespace-nowrap"
+            >
+              {verifying ? t('checking') : t('validatePass')}
+            </button>
+          </div>
+        </form>
+
+        {error && (
+          <div role="alert" className="rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]">
+            {error}
+          </div>
+        )}
+      </section>
+
+      {/* Bold Verdict Alert */}
+      {lastScan && (
+        <section
+          aria-live="assertive"
+          role="alert"
+          className={`rounded-xl border-2 p-6 ${
+            isApproved
+              ? 'border-[#16A34A] bg-[#F0FDF4]'
+              : 'border-[#DC2626] bg-[#FEF2F2]'
+          }`}
+        >
+          <div className="flex items-start gap-4">
+            <div className="shrink-0 mt-0.5">
+              {isApproved ? (
+                <CheckCircle2 className="w-9 h-9 text-[#15803D]" />
+              ) : (
+                <XCircle className="w-9 h-9 text-[#DC2626]" />
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <p className={`text-2xl font-bold tracking-tight ${isApproved ? 'text-[#14532D]' : 'text-[#991B1B]'}`}>
+                {isApproved
+                  ? t('verdictApproved')
+                  : lastScan.result === ScanResultStatus.DUPLICATE
+                  ? t('verdictDuplicate')
+                  : t('verdictRejected')}
+              </p>
+              <p className={`mt-1 text-sm font-medium ${isApproved ? 'text-[#166534]' : 'text-[#7F1D1D]'}`}>
+                {lastScan.reason}
+              </p>
+
+              <div className="mt-4 pt-4 border-t border-black/10 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+                <div>
+                  <p className="text-[#475569]">{t('serialCol')}</p>
+                  <p className="mt-0.5 font-mono font-semibold text-[#0F172A] truncate" dir="ltr">
+                    {lastScan.barcodeSerial}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[#475569]">{t('passGuestCol')}</p>
+                  <p className="mt-0.5 font-semibold text-[#0F172A]">{lastScan.sourceCategory}</p>
+                </div>
+                <div>
+                  <p className="text-[#475569]">{t('nationality')}</p>
+                  <p className="mt-0.5 font-semibold text-[#0F172A]">
+                    {lastScan.nationality ? nationalityLabel(lastScan.nationality) : '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[#475569]">{t('buffet')}</p>
+                  <p className="mt-0.5 font-semibold text-[#0F172A]">
+                    {lastScan.buffetType ? buffetLabel(lastScan.buffetType) : '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[#475569]">{t('timeGmt3')}</p>
+                  <p className="mt-0.5 font-mono font-semibold text-[#0F172A] tabular-nums" dir="ltr">
+                    {lastScan.gmt3Time}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Live Shift Counters */}
+      <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
+          <p className="text-xs text-[#64748B]">{t('servedGuests')}</p>
+          <p className="mt-1 text-2xl font-semibold text-[#065F46] tabular-nums">{summary.served}</p>
+        </div>
+        <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
+          <p className="text-xs text-[#64748B]">{t('eligibleGuests')}</p>
+          <p className="mt-1 text-2xl font-semibold text-[#0F172A] tabular-nums">{summary.eligible}</p>
+        </div>
+        <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
+          <p className="text-xs text-[#64748B]">{t('duplicateRejected')}</p>
+          <p className="mt-1 text-2xl font-semibold text-[#92400E] tabular-nums">{summary.duplicate}</p>
+        </div>
+        <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
+          <p className="text-xs text-[#64748B]">{t('illegalDenied')}</p>
+          <p className="mt-1 text-2xl font-semibold text-[#DC2626] tabular-nums">{summary.rejected}</p>
+        </div>
+      </section>
+
+      {/* Today's All Entries Table */}
+      <section className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-[#0F172A]">
+            {t('todaysAllEntries', { d: formatDdMmYy(today) })}
+          </h3>
+          <span className="text-xs text-[#64748B] tabular-nums">
+            {t('totalEntriesCount', { n: todayEntries.length })}
+          </span>
+        </div>
+
+        {todayEntries.length === 0 ? (
+          <div className="p-10 text-center text-sm text-[#64748B]">
+            {t('noScansYet')}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-start text-xs">
+              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+                <tr>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('timeGmt3')}</th>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('hotel')}</th>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('passGuestCol')}</th>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('barcodeSerial')}</th>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('natBuffetCol')}</th>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('shift')}</th>
+                  <th className="py-2.5 px-4 font-medium text-start">{t('statusReasonCol')}</th>
+                  <th className="py-2.5 px-4 font-medium text-end">{t('scannedBy')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F1F5F9]">
+                {todayEntries.map((entry) => (
+                  <tr
+                    key={entry.id}
+                    className={
+                      entry.result === ScanResultStatus.APPROVED
+                        ? 'hover:bg-[#F8FAFC]'
+                        : 'bg-[#FEF2F2]/40 hover:bg-[#FEF2F2]/70'
+                    }
+                  >
+                    <td className="py-2.5 px-4 font-mono tabular-nums text-[#334155] whitespace-nowrap" dir="ltr">
+                      {entry.gmt3Time}
+                    </td>
+                    <td className="py-2.5 px-4 text-[#475569] whitespace-nowrap">
+                      {hotelShortName(entry.hotelId)}
+                    </td>
+                    <td className="py-2.5 px-4 font-semibold text-[#0F172A] whitespace-nowrap">
+                      {entry.sourceCategory}
+                    </td>
+                    <td className="py-2.5 px-4 font-mono text-[11px] text-[#0F172A] whitespace-nowrap" dir="ltr">
+                      {entry.barcodeSerial}
+                    </td>
+                    <td className="py-2.5 px-4 whitespace-nowrap text-[#334155]">
+                      {entry.nationality ? nationalityLabel(entry.nationality) : '—'} ·{' '}
+                      {entry.buffetType ? buffetLabel(entry.buffetType) : '—'}
+                    </td>
+                    <td className="py-2.5 px-4 text-[#475569] whitespace-nowrap">
+                      {entry.shift === 'OFF_SHIFT' ? t('offShift') : shiftLabel(entry.shift)}
+                    </td>
+                    <td className="py-2.5 px-4 max-w-[260px]">
+                      <span
+                        className={`font-semibold ${
+                          entry.result === ScanResultStatus.APPROVED ? 'text-[#065F46]' : 'text-[#DC2626]'
+                        }`}
+                      >
+                        {scanResultLabel(entry.result)}
+                      </span>
+                      {entry.result !== ScanResultStatus.APPROVED && (
+                        <p className="text-[11px] text-[#991B1B] truncate">{entry.reason}</p>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-4 text-end text-[#475569] whitespace-nowrap">
+                      {entry.scannedByName}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

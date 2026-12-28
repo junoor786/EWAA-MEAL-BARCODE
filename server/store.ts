@@ -1,0 +1,390 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  ALL_SHIFTS,
+  AUDIT_RETENTION_DAYS,
+  getGmt3DateKey,
+  getGmt3TimeString,
+  getHotelRoomNumbers,
+  isProtectedAdminUsername,
+  pruneAuditLogsByRetention,
+} from '../src/lib/hotel';
+import {
+  AuditAction,
+  AuditLogRecord,
+  BuffetType,
+  HotelId,
+  PrintRecord,
+  RoomRecord,
+  RoomStatus,
+  ScanLogRecord,
+  SpecialBarcodeRecord,
+  UserPublic,
+  UserRole,
+} from '../src/lib/types';
+import { hashPassword, safeCompareStrings, verifyPassword } from './users';
+
+export { hashPassword, safeCompareStrings, verifyPassword };
+
+export interface StoredUser extends UserPublic {
+  passwordSalt: string;
+  passwordHash: string;
+}
+
+export interface EwaaDatabase {
+  version: number;
+  users: StoredUser[];
+  rooms: RoomRecord[];
+  specialBarcodes: SpecialBarcodeRecord[];
+  printRecords: PrintRecord[];
+  auditLogs: AuditLogRecord[];
+  scans: ScanLogRecord[];
+  specialSeq: number;
+}
+
+export interface ActiveSession {
+  tokenHash: string;
+  userId: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
+const IS_SERVERLESS = Boolean(
+  process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME
+);
+const DATA_DIR = IS_SERVERLESS
+  ? path.resolve('/tmp', 'ewaa-data')
+  : path.resolve(process.cwd(), 'data');
+const STORE_PATH = path.resolve(DATA_DIR, 'ewaa-store.json');
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+
+const SESSION_SIGNING_KEY =
+  process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
+    ? process.env.SESSION_SECRET
+    : crypto.randomBytes(32).toString('hex');
+
+const revokedTokenHashes = new Map<string, number>();
+const userRevokedBefore = new Map<string, number>();
+
+function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function pruneRevocations(now = Date.now()): void {
+  for (const [key, exp] of revokedTokenHashes.entries()) {
+    if (now > exp) revokedTokenHashes.delete(key);
+  }
+}
+
+function signSessionPayload(payloadB64: string): string {
+  return crypto.createHmac('sha256', SESSION_SIGNING_KEY).update(payloadB64).digest('base64url');
+}
+
+export function listPublicUsers(): UserPublic[] {
+  const db = loadDb();
+  return db.users.map(toPublicUser);
+}
+
+export function listAllowedPublicUsers(): UserPublic[] {
+  return listPublicUsers();
+}
+
+export function toPublicUser(user: StoredUser): UserPublic {
+  return {
+    id: user.id,
+    username: user.username,
+    fullName: user.fullName,
+    role: user.role,
+    hotelIds: [...user.hotelIds],
+    isActive: user.isActive,
+    isSystemProtected: user.isSystemProtected || isProtectedAdminUsername(user.username),
+    createdAt: user.createdAt,
+  };
+}
+
+export function appendAuditLog(
+  db: EwaaDatabase,
+  entry: {
+    action: AuditAction;
+    hotelId: HotelId | null;
+    roomId?: string | null;
+    roomNumber?: number | null;
+    actor: Pick<StoredUser, 'username' | 'fullName' | 'role'>;
+    target: string;
+    details: string;
+    snapshot?: Record<string, string | number | string[]>;
+  }
+): void {
+  const nowMs = Date.now();
+  db.auditLogs.push({
+    id: `aud-${nowMs}-${Math.floor(Math.random() * 10000)}`,
+    action: entry.action,
+    hotelId: entry.hotelId,
+    roomId: entry.roomId ?? null,
+    roomNumber: entry.roomNumber ?? null,
+    actorUsername: entry.actor.username,
+    actorName: entry.actor.fullName,
+    actorRole: entry.actor.role,
+    target: entry.target,
+    details: entry.details,
+    snapshot: entry.snapshot,
+    gmt3Date: getGmt3DateKey(nowMs),
+    gmt3Time: getGmt3TimeString(nowMs),
+    createdAtIso: new Date(nowMs).toISOString(),
+  });
+  // Retain at least 20 days of audit logs; prune entries strictly older than 20 days.
+  db.auditLogs = pruneAuditLogsByRetention(db.auditLogs, nowMs, AUDIT_RETENTION_DAYS);
+  if (db.auditLogs.length > 50000) {
+    db.auditLogs = db.auditLogs.slice(-50000);
+  }
+}
+
+function buildInitialSeed(): {
+  rooms: RoomRecord[];
+  specialBarcodes: SpecialBarcodeRecord[];
+  printRecords: PrintRecord[];
+  auditLogs: AuditLogRecord[];
+  scans: ScanLogRecord[];
+} {
+  const nowIso = new Date().toISOString();
+  const rooms: RoomRecord[] = [];
+
+  for (const hotelId of [HotelId.ROYAL_MAJESTIC, HotelId.AL_MANARA]) {
+    for (const slot of getHotelRoomNumbers(hotelId)) {
+      rooms.push({
+        id: slot.id,
+        hotelId,
+        roomNumber: slot.roomNumber,
+        floor: slot.floor,
+        status: RoomStatus.VACANT,
+        nationality: '',
+        buffetType: BuffetType.ARABIC,
+        paxCount: 0,
+        checkInDate: '',
+        checkOutDate: '',
+        reservationCode: '',
+        barcodeSerial: null,
+        guestBarcodes: [],
+        printRecordId: null,
+        serialVersion: 0,
+        allowedShifts: [...ALL_SHIFTS],
+        notes: '',
+        updatedAt: nowIso,
+        updatedBy: 'system',
+      });
+    }
+  }
+
+  return {
+    rooms,
+    specialBarcodes: [],
+    printRecords: [],
+    auditLogs: [],
+    scans: [],
+  };
+}
+
+let cachedDb: EwaaDatabase | null = null;
+
+function ensureDataDir(): void {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+}
+
+export function loadDb(): EwaaDatabase {
+  if (cachedDb) return cachedDb;
+  ensureDataDir();
+
+  let existingUsers: StoredUser[] = [];
+
+  if (fs.existsSync(STORE_PATH)) {
+    try {
+      const raw = fs.readFileSync(STORE_PATH, 'utf8');
+      const parsed = JSON.parse(raw) as Partial<EwaaDatabase>;
+      if (parsed && Array.isArray(parsed.users)) {
+        existingUsers = parsed.users.map((u) =>
+          u.isSystemProtected
+            ? { ...u, isSystemProtected: true, role: UserRole.SUPERADMIN, isActive: true }
+            : u
+        );
+      }
+
+      if (
+        parsed &&
+        parsed.version === 4 &&
+        Array.isArray(parsed.rooms) &&
+        Array.isArray(parsed.printRecords) &&
+        Array.isArray(parsed.auditLogs)
+      ) {
+        const prunedLogs = pruneAuditLogsByRetention(parsed.auditLogs, Date.now(), AUDIT_RETENTION_DAYS);
+        cachedDb = {
+          version: 4,
+          users: existingUsers,
+          rooms: parsed.rooms,
+          specialBarcodes: parsed.specialBarcodes ?? [],
+          printRecords: parsed.printRecords,
+          auditLogs: prunedLogs,
+          scans: parsed.scans ?? [],
+          specialSeq: parsed.specialSeq ?? 1,
+        };
+        if (prunedLogs.length !== parsed.auditLogs.length) {
+          saveDb(cachedDb);
+        }
+        return cachedDb;
+      }
+    } catch (err) {
+      console.error('Failed to read store, re-initializing:', err);
+    }
+  }
+
+  // Upgrade to v4 clean slate (no room check-ins, passes, print records, scans, or audit logs)
+  // while preserving ALL existing user accounts & salted password hashes!
+  const seed = buildInitialSeed();
+  cachedDb = {
+    version: 4,
+    users: existingUsers,
+    rooms: seed.rooms,
+    specialBarcodes: [],
+    printRecords: [],
+    auditLogs: [],
+    scans: [],
+    specialSeq: 1,
+  };
+
+  saveDb(cachedDb);
+  return cachedDb;
+}
+
+export function saveDb(db: EwaaDatabase): void {
+  ensureDataDir();
+  const tmpPath = `${STORE_PATH}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(db, null, 2), 'utf8');
+  fs.renameSync(tmpPath, STORE_PATH);
+  cachedDb = db;
+}
+
+export function isAdminInitialized(): boolean {
+  const db = loadDb();
+  return db.users.some(
+    (u) =>
+      u.role === UserRole.SUPERADMIN &&
+      u.isActive &&
+      Boolean(u.passwordSalt) &&
+      Boolean(u.passwordHash)
+  );
+}
+
+export function bootstrapAdminAccount(
+  usernameInput: string,
+  password: string,
+  fullName?: string
+): StoredUser {
+  if (isAdminInitialized()) {
+    throw new Error('Admin account is already created. Please sign in.');
+  }
+  const username = usernameInput.trim().toLowerCase();
+  if (!username || !/^[a-z0-9._-]{3,40}$/.test(username)) {
+    throw new Error('Username must be 3–40 characters (letters, numbers, ., _, -).');
+  }
+  const db = loadDb();
+  const { salt, hash } = hashPassword(password);
+  const adminUser: StoredUser = {
+    id: `user-root-${Date.now()}`,
+    username,
+    fullName: (fullName && fullName.trim()) || username,
+    role: UserRole.SUPERADMIN,
+    hotelIds: [HotelId.ROYAL_MAJESTIC, HotelId.AL_MANARA],
+    isActive: true,
+    isSystemProtected: true,
+    createdAt: new Date().toISOString(),
+    passwordSalt: salt,
+    passwordHash: hash,
+  };
+  db.users = [adminUser];
+  saveDb(db);
+  return adminUser;
+}
+
+export function authenticateUser(usernameInput: string, passwordInput: string): StoredUser | null {
+  const username = usernameInput.trim().toLowerCase();
+  if (!username || !passwordInput) return null;
+
+  const db = loadDb();
+  const user = db.users.find((u) => u.username.toLowerCase() === username);
+  if (!user || !user.isActive) return null;
+  if (!verifyPassword(passwordInput, user.passwordSalt, user.passwordHash)) return null;
+  return user;
+}
+
+export function createSession(userId: string): string {
+  const now = Date.now();
+  const payload = {
+    uid: userId,
+    iat: now,
+    exp: now + SESSION_TTL_MS,
+    jti: crypto.randomBytes(16).toString('base64url'),
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const signature = signSessionPayload(payloadB64);
+  return `${payloadB64}.${signature}`;
+}
+
+export function getSessionUser(token: string | undefined): StoredUser | null {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+
+  const [payloadB64, providedSig] = parts;
+  if (!payloadB64 || !providedSig) return null;
+
+  const expectedSig = signSessionPayload(payloadB64);
+  const a = Buffer.from(providedSig, 'utf8');
+  const b = Buffer.from(expectedSig, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+
+  let payload: { uid?: unknown; iat?: unknown; exp?: unknown };
+  try {
+    payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+
+  const now = Date.now();
+  if (typeof payload.uid !== 'string' || typeof payload.exp !== 'number' || typeof payload.iat !== 'number') {
+    return null;
+  }
+  if (now > payload.exp) return null;
+
+  pruneRevocations(now);
+  if (revokedTokenHashes.has(hashToken(token))) return null;
+
+  const revokedBefore = userRevokedBefore.get(payload.uid);
+  if (revokedBefore && payload.iat <= revokedBefore) return null;
+
+  const db = loadDb();
+  const user = db.users.find((u) => u.id === payload.uid);
+  if (!user || !user.isActive) return null;
+  return user;
+}
+
+export function revokeSession(token: string | undefined): void {
+  if (!token) return;
+  pruneRevocations();
+  revokedTokenHashes.set(hashToken(token), Date.now() + SESSION_TTL_MS);
+}
+
+export function revokeUserSessions(userId: string): void {
+  userRevokedBefore.set(userId, Date.now());
+}
+
+export function getServerClockPayload() {
+  const nowMs = Date.now();
+  return {
+    utcNowMs: nowMs,
+    gmt3Date: getGmt3DateKey(nowMs),
+    gmt3Time: getGmt3TimeString(nowMs),
+    gmt3NowIso: new Date(nowMs).toISOString(),
+  };
+}
