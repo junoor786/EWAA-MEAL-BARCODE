@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=server.js && esbuild server/vercel.ts --bundle --platform=node --format=esm --packages=external --banner:js=\"// @ts-nocheck\" --outfile=api/index.ts",
+    "build": "vite build && esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=server.js && node server/build-vercel.mjs",
     "start": "node server.js",
-    "clean": "rm -rf dist server.js api/index.js api/index.ts",
+    "clean": "rm -rf dist server.js api/index.js api/index.ts .vercel",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
