@@ -1,0 +1,139 @@
+{
+  "entities": {
+    "AppUser": {
+      "title": "AppUser",
+      "description": "Application user account with salted PBKDF2-SHA256 password hash, RBAC role, and assigned hotel scopes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique document ID matching the Firestore path userId.",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Lowercase login username for the EWAA Barcode Program.",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9._\\-]{3,40}$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Staff member display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "description": "RBAC permission role.",
+          "enum": ["superadmin", "admin", "scanner"]
+        },
+        "hotelIds": {
+          "type": "array",
+          "description": "Bounded list (1-2) of assigned hotel IDs."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the account is enabled for sign-in."
+        },
+        "isSystemProtected": {
+          "type": "boolean",
+          "description": "True for the initial protected Super Admin account."
+        },
+        "passwordAlgo": {
+          "type": "string",
+          "description": "Password hashing algorithm identifier.",
+          "enum": ["pbkdf2_sha256"]
+        },
+        "passwordSalt": {
+          "type": "string",
+          "description": "Hex-encoded per-user random salt.",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[a-fA-F0-9]+$"
+        },
+        "passwordHash": {
+          "type": "string",
+          "description": "Hex-encoded PBKDF2-SHA256 derived password hash (never plaintext).",
+          "minLength": 32,
+          "maxLength": 256,
+          "pattern": "^[a-fA-F0-9]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 8601 creation timestamp string.",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAtTs": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set at creation (immutable)."
+        },
+        "updatedAtTs": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on every write."
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "fullName",
+        "role",
+        "hotelIds",
+        "isActive",
+        "isSystemProtected",
+        "passwordAlgo",
+        "passwordSalt",
+        "passwordHash",
+        "createdAt",
+        "createdAtTs",
+        "updatedAtTs"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized Firebase Auth UID permitted to manage app user records in Firestore.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified email address of the admin.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "description": "Firebase console/storage admin role.",
+          "enum": ["owner", "admin"]
+        },
+        "createdAtTs": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set at creation."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAtTs"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/AppUser" },
+      "description": "Persistent application user accounts with salted PBKDF2-SHA256 password hashes."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Authorized Firebase Auth UIDs allowed to manage /users documents."
+    }
+  }
+}

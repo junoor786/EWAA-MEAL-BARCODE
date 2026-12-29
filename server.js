@@ -8,7 +8,7 @@ import { createServer as createViteServer } from "vite";
 // server/app.ts
 import "dotenv/config";
 import express from "express";
-import crypto3 from "node:crypto";
+import crypto4 from "node:crypto";
 
 // src/lib/barcode.ts
 var CODE128_PATTERNS = [
@@ -410,9 +410,8 @@ function generateSpecialGuestBarcodes(params) {
   }
   return list;
 }
-function isProtectedAdminUsername(username) {
-  const normalized = username.trim().toLowerCase();
-  return normalized === "royal" || normalized === "admin";
+function isProtectedAdminUsername(_username) {
+  return false;
 }
 function canDeleteUser(target, actorId, targetId) {
   if (target.isSystemProtected || isProtectedAdminUsername(target.username)) {
@@ -1314,83 +1313,39 @@ import path from "node:path";
 
 // server/users.ts
 import crypto from "node:crypto";
-var ALLOWED_USERS = [
-  {
-    id: "user-royal",
-    username: "royal",
-    fullName: "Royal Majestic Admin",
-    role: "superadmin" /* SUPERADMIN */,
-    hotelIds: ["ROYAL_MAJESTIC" /* ROYAL_MAJESTIC */, "AL_MANARA" /* AL_MANARA */],
-    passwordEnvKey: "ROYAL_PASSWORD",
-    passwordHashEnvKey: "ROYAL_PASSWORD_HASH",
-    isSystemProtected: true
-  }
-];
-function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
-  return { salt, hash };
+
+// src/lib/passwordHash.ts
+var PASSWORD_ALGO = "pbkdf2_sha256";
+var PBKDF2_ITERATIONS = 1e5;
+var PBKDF2_KEY_LEN_BYTES = 32;
+
+// server/users.ts
+function hashPassword(password, providedSaltHex) {
+  const salt = providedSaltHex && /^[a-fA-F0-9]{16,128}$/.test(providedSaltHex) ? providedSaltHex.toLowerCase() : crypto.randomBytes(16).toString("hex");
+  const saltBuf = Buffer.from(salt, "hex");
+  const hash = crypto.pbkdf2Sync(password, saltBuf, PBKDF2_ITERATIONS, PBKDF2_KEY_LEN_BYTES, "sha256").toString("hex");
+  return { algo: PASSWORD_ALGO, salt, hash };
 }
-function verifyPassword(password, salt, expectedHashHex) {
+function verifyPassword(password, salt, expectedHashHex, algo) {
   if (!password || !salt || !expectedHashHex) return false;
   try {
-    const derived = crypto.scryptSync(password, salt, 64);
     const expected = Buffer.from(expectedHashHex, "hex");
+    const usePbkdf2 = algo === PASSWORD_ALGO || expected.length === PBKDF2_KEY_LEN_BYTES;
+    const derived = usePbkdf2 ? crypto.pbkdf2Sync(password, Buffer.from(salt, "hex"), PBKDF2_ITERATIONS, expected.length, "sha256") : crypto.scryptSync(password, salt, expected.length);
     if (derived.length !== expected.length) return false;
     return crypto.timingSafeEqual(derived, expected);
   } catch {
     return false;
   }
 }
-function safeCompareStrings(a, b) {
-  const aHash = crypto.createHash("sha256").update(a).digest();
-  const bHash = crypto.createHash("sha256").update(b).digest();
-  return crypto.timingSafeEqual(aHash, bHash);
-}
-function getPrimaryAllowedUser() {
-  return ALLOWED_USERS[0];
-}
-function findAllowedUser(usernameInput) {
-  const normalized = usernameInput.trim().toLowerCase();
-  if (!normalized) return void 0;
-  return ALLOWED_USERS.find((account) => account.username.toLowerCase() === normalized);
-}
-function findAllowedUserById(userId) {
-  if (!userId) return void 0;
-  return ALLOWED_USERS.find((account) => account.id === userId);
-}
-function parseEnvScryptHash(raw) {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  const parts = trimmed.split(":");
-  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
-  return [parts[0], parts[1]];
-}
-function hasEnvCredential(account) {
-  const hashEnv = account.passwordHashEnvKey ? process.env[account.passwordHashEnvKey] : void 0;
-  if (parseEnvScryptHash(hashEnv)) return true;
-  const rawPassword = process.env[account.passwordEnvKey];
-  return Boolean(rawPassword && rawPassword.length >= 6);
-}
-function verifyEnvCredential(account, password) {
-  if (!password) return false;
-  const hashEnv = account.passwordHashEnvKey ? process.env[account.passwordHashEnvKey] : void 0;
-  const parsedHash = parseEnvScryptHash(hashEnv);
-  if (parsedHash) {
-    return verifyPassword(password, parsedHash[0], parsedHash[1]);
-  }
-  const rawPassword = process.env[account.passwordEnvKey];
-  if (rawPassword && rawPassword.length >= 6) {
-    return safeCompareStrings(password, rawPassword);
-  }
-  return false;
-}
 
 // server/store.ts
-var DATA_DIR = process.env.VERCEL ? path.resolve("/tmp", "ewaa-data") : path.resolve(process.cwd(), "data");
+var IS_SERVERLESS = Boolean(
+  process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME
+);
+var DATA_DIR = IS_SERVERLESS ? path.resolve("/tmp", "ewaa-data") : path.resolve(process.cwd(), "data");
 var STORE_PATH = path.resolve(DATA_DIR, "ewaa-store.json");
 var SESSION_TTL_MS = 12 * 60 * 60 * 1e3;
-var LEGACY_ADMIN_ID = "user-admin-root";
 var SESSION_SIGNING_KEY = process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16 ? process.env.SESSION_SECRET : crypto2.randomBytes(32).toString("hex");
 var revokedTokenHashes = /* @__PURE__ */ new Map();
 var userRevokedBefore = /* @__PURE__ */ new Map();
@@ -1405,34 +1360,9 @@ function pruneRevocations(now = Date.now()) {
 function signSessionPayload(payloadB64) {
   return crypto2.createHmac("sha256", SESSION_SIGNING_KEY).update(payloadB64).digest("base64url");
 }
-function buildStoredUserFromAllowed(account, existing) {
-  return {
-    id: account.id,
-    username: account.username,
-    fullName: existing?.fullName || account.fullName,
-    role: account.role,
-    hotelIds: [...account.hotelIds],
-    isActive: existing ? existing.isActive : true,
-    isSystemProtected: account.isSystemProtected || isProtectedAdminUsername(account.username),
-    createdAt: existing?.createdAt || (/* @__PURE__ */ new Date()).toISOString(),
-    passwordSalt: existing?.passwordSalt || "",
-    passwordHash: existing?.passwordHash || ""
-  };
-}
 function listPublicUsers() {
   const db = loadDb();
-  const allowedIds = new Set(ALLOWED_USERS.map((a) => a.id));
-  const allowedNames = new Set(ALLOWED_USERS.map((a) => a.username.toLowerCase()));
-  const primaryList = ALLOWED_USERS.map((account) => {
-    const existing = db.users.find(
-      (u) => u.id === account.id || u.username.toLowerCase() === account.username.toLowerCase()
-    );
-    return toPublicUser(buildStoredUserFromAllowed(account, existing));
-  });
-  const staffList = db.users.filter(
-    (u) => u.id !== LEGACY_ADMIN_ID && !allowedIds.has(u.id) && !allowedNames.has(u.username.toLowerCase())
-  ).map(toPublicUser);
-  return [...primaryList, ...staffList];
+  return db.users.map(toPublicUser);
 }
 function listAllowedPublicUsers() {
   return listPublicUsers();
@@ -1524,7 +1454,7 @@ function loadDb() {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.users)) {
         existingUsers = parsed.users.map(
-          (u) => isProtectedAdminUsername(u.username) ? { ...u, isSystemProtected: true, role: "superadmin" /* SUPERADMIN */, isActive: true } : u
+          (u) => u.isSystemProtected ? { ...u, isSystemProtected: true, role: "superadmin" /* SUPERADMIN */, isActive: true } : u
         );
       }
       if (parsed && parsed.version === 4 && Array.isArray(parsed.rooms) && Array.isArray(parsed.printRecords) && Array.isArray(parsed.auditLogs)) {
@@ -1570,42 +1500,35 @@ function saveDb(db) {
   cachedDb = db;
 }
 function isAdminInitialized() {
-  const primary = getPrimaryAllowedUser();
-  if (hasEnvCredential(primary)) {
-    return true;
-  }
   const db = loadDb();
   return db.users.some(
-    (u) => u.username.toLowerCase() === primary.username.toLowerCase() && Boolean(u.passwordSalt) && Boolean(u.passwordHash)
+    (u) => u.role === "superadmin" /* SUPERADMIN */ && u.isActive && Boolean(u.passwordSalt) && Boolean(u.passwordHash)
   );
 }
-function bootstrapAdminAccount(password, fullName) {
-  const primary = getPrimaryAllowedUser();
+function bootstrapAdminAccount(usernameInput, password, fullName) {
   if (isAdminInitialized()) {
-    throw new Error("Primary account is already initialized.");
+    throw new Error("Admin account is already created. Please sign in.");
+  }
+  const username = usernameInput.trim().toLowerCase();
+  if (!username || !/^[a-z0-9._-]{3,40}$/.test(username)) {
+    throw new Error("Username must be 3\u201340 characters (letters, numbers, ., _, -).");
   }
   const db = loadDb();
-  const { salt, hash } = hashPassword(password);
+  const { algo, salt, hash } = hashPassword(password);
   const adminUser = {
-    id: primary.id,
-    username: primary.username,
-    fullName: fullName && fullName.trim() || primary.fullName,
-    role: primary.role,
-    hotelIds: [...primary.hotelIds],
+    id: `user-root-${Date.now()}`,
+    username,
+    fullName: fullName && fullName.trim() || username,
+    role: "superadmin" /* SUPERADMIN */,
+    hotelIds: ["ROYAL_MAJESTIC" /* ROYAL_MAJESTIC */, "AL_MANARA" /* AL_MANARA */],
     isActive: true,
     isSystemProtected: true,
     createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+    passwordAlgo: algo,
     passwordSalt: salt,
     passwordHash: hash
   };
-  const existingIdx = db.users.findIndex(
-    (u) => u.id === primary.id || u.username.toLowerCase() === primary.username.toLowerCase()
-  );
-  if (existingIdx >= 0) {
-    db.users[existingIdx] = adminUser;
-  } else {
-    db.users.unshift(adminUser);
-  }
+  db.users = [adminUser];
   saveDb(db);
   return adminUser;
 }
@@ -1613,25 +1536,27 @@ function authenticateUser(usernameInput, passwordInput) {
   const username = usernameInput.trim().toLowerCase();
   if (!username || !passwordInput) return null;
   const db = loadDb();
-  const allowed = findAllowedUser(username);
-  if (allowed) {
-    const existing = db.users.find(
-      (u) => u.id === allowed.id || u.username.toLowerCase() === allowed.username.toLowerCase()
-    );
-    if (hasEnvCredential(allowed)) {
-      if (!verifyEnvCredential(allowed, passwordInput)) return null;
-      return buildStoredUserFromAllowed(allowed, existing);
+  const user = db.users.find((u) => u.username.toLowerCase() === username);
+  if (!user || !user.isActive) return null;
+  if (!verifyPassword(passwordInput, user.passwordSalt, user.passwordHash, user.passwordAlgo)) return null;
+  return user;
+}
+function replaceSyncedUsers(syncedUsers) {
+  const db = loadDb();
+  const nextById = new Map(syncedUsers.map((u) => [u.id, u]));
+  for (const existing of db.users) {
+    const next = nextById.get(existing.id);
+    if (!next || !next.isActive || next.passwordHash !== existing.passwordHash) {
+      revokeUserSessions(existing.id);
     }
-    if (!existing || !existing.isActive) return null;
-    if (!verifyPassword(passwordInput, existing.passwordSalt, existing.passwordHash)) return null;
-    return buildStoredUserFromAllowed(allowed, existing);
   }
-  const staff = db.users.find(
-    (u) => u.id !== LEGACY_ADMIN_ID && u.username.toLowerCase() === username
-  );
-  if (!staff || !staff.isActive) return null;
-  if (!verifyPassword(passwordInput, staff.passwordSalt, staff.passwordHash)) return null;
-  return staff;
+  db.users = syncedUsers.map((u) => ({
+    ...u,
+    isSystemProtected: Boolean(u.isSystemProtected),
+    role: u.isSystemProtected ? "superadmin" /* SUPERADMIN */ : u.role,
+    isActive: u.isSystemProtected ? true : Boolean(u.isActive)
+  }));
+  saveDb(db);
 }
 function createSession(userId) {
   const now = Date.now();
@@ -1671,17 +1596,9 @@ function getSessionUser(token) {
   const revokedBefore = userRevokedBefore.get(payload.uid);
   if (revokedBefore && payload.iat <= revokedBefore) return null;
   const db = loadDb();
-  const allowed = findAllowedUserById(payload.uid);
-  if (allowed) {
-    const existing = db.users.find(
-      (u) => u.id === allowed.id || u.username.toLowerCase() === allowed.username.toLowerCase()
-    );
-    if (existing && !existing.isActive) return null;
-    return buildStoredUserFromAllowed(allowed, existing);
-  }
-  const staff = db.users.find((u) => u.id === payload.uid && u.id !== LEGACY_ADMIN_ID);
-  if (!staff || !staff.isActive) return null;
-  return staff;
+  const user = db.users.find((u) => u.id === payload.uid);
+  if (!user || !user.isActive) return null;
+  return user;
 }
 function revokeSession(token) {
   if (!token) return;
@@ -1698,6 +1615,116 @@ function getServerClockPayload() {
     gmt3Date: getGmt3DateKey(nowMs),
     gmt3Time: getGmt3TimeString(nowMs),
     gmt3NowIso: new Date(nowMs).toISOString()
+  };
+}
+
+// server/firebaseToken.ts
+import crypto3 from "node:crypto";
+
+// firebase-applet-config.json
+var firebase_applet_config_default = {
+  projectId: "gen-lang-client-0676168052",
+  appId: "1:229136891091:web:1fe79cd103be7b0c372826",
+  apiKey: "AIzaSyCJo-ljgGq9vytMjgOtWe0VK2jSbJURdP8",
+  authDomain: "gen-lang-client-0676168052.firebaseapp.com",
+  firestoreDatabaseId: "ai-studio-ewaabarcodeprogr-cb7f38e4-a18c-4d61-a96d-fbbadd793e46",
+  storageBucket: "gen-lang-client-0676168052.firebasestorage.app",
+  messagingSenderId: "229136891091",
+  measurementId: "",
+  oAuthClientId: "229136891091-sh36qm9lntrt8baoi0qmgsf8fmhflero.apps.googleusercontent.com",
+  recaptchaSiteKey: ""
+};
+
+// server/firebaseToken.ts
+var GOOGLE_CERTS_URL = "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
+var AUTHORIZED_OWNER_EMAIL = "junoor.saudi@gmail.com";
+var certCache = null;
+async function fetchGooglePublicCerts(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && certCache && now < certCache.expiresAtMs) {
+    return certCache.certs;
+  }
+  const res = await fetch(GOOGLE_CERTS_URL);
+  if (!res.ok) {
+    throw new Error(`Unable to fetch Firebase public certificates (HTTP ${res.status}).`);
+  }
+  const certs = await res.json();
+  const cacheControl = res.headers.get("cache-control") || "";
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const maxAgeSec = maxAgeMatch ? Math.min(Math.max(Number(maxAgeMatch[1]), 60), 86400) : 3600;
+  certCache = {
+    certs,
+    expiresAtMs: now + maxAgeSec * 1e3
+  };
+  return certs;
+}
+function decodeBase64UrlJson(segment) {
+  const json = Buffer.from(segment, "base64url").toString("utf8");
+  return JSON.parse(json);
+}
+async function verifyFirebaseOwnerToken(idToken) {
+  const projectId = firebase_applet_config_default.projectId;
+  if (!projectId) {
+    throw new Error("Firebase projectId is not configured.");
+  }
+  const parts = idToken.split(".");
+  if (parts.length !== 3) {
+    throw new Error("Invalid Firebase ID token format.");
+  }
+  const [headerB64, payloadB64, signatureB64] = parts;
+  if (!headerB64 || !payloadB64 || !signatureB64) {
+    throw new Error("Malformed Firebase ID token.");
+  }
+  let header;
+  let payload;
+  try {
+    header = decodeBase64UrlJson(headerB64);
+    payload = decodeBase64UrlJson(payloadB64);
+  } catch {
+    throw new Error("Unable to parse Firebase ID token payload.");
+  }
+  if (header.alg !== "RS256" || typeof header.kid !== "string" || !header.kid) {
+    throw new Error("Unsupported Firebase ID token algorithm.");
+  }
+  let certs = await fetchGooglePublicCerts(false);
+  let certPem = certs[header.kid];
+  if (!certPem) {
+    certs = await fetchGooglePublicCerts(true);
+    certPem = certs[header.kid];
+  }
+  if (!certPem) {
+    throw new Error("Firebase ID token signing key not recognized.");
+  }
+  const verifier = crypto3.createVerify("RSA-SHA256");
+  verifier.update(`${headerB64}.${payloadB64}`);
+  verifier.end();
+  const signature = Buffer.from(signatureB64, "base64url");
+  if (!verifier.verify(certPem, signature)) {
+    throw new Error("Invalid Firebase ID token signature.");
+  }
+  const nowSec = Math.floor(Date.now() / 1e3);
+  const expectedIssuer = `https://securetoken.google.com/${projectId}`;
+  if (payload.aud !== projectId || payload.iss !== expectedIssuer) {
+    throw new Error("Firebase ID token does not match this project.");
+  }
+  if (typeof payload.sub !== "string" || payload.sub.length === 0 || payload.sub.length > 128) {
+    throw new Error("Invalid Firebase user subject.");
+  }
+  if (typeof payload.exp !== "number" || payload.exp <= nowSec) {
+    throw new Error("Firebase ID token has expired.");
+  }
+  if (typeof payload.iat !== "number" || payload.iat > nowSec + 60) {
+    throw new Error("Invalid Firebase ID token issued-at timestamp.");
+  }
+  const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+  const emailVerified = payload.email_verified === true;
+  if (!emailVerified || email !== AUTHORIZED_OWNER_EMAIL) {
+    throw new Error("Only the verified owner Google account can sync Firebase users.");
+  }
+  return {
+    uid: payload.sub,
+    email,
+    emailVerified
   };
 }
 
@@ -1727,11 +1754,29 @@ function parseGuestMeals(input, fallbackShifts) {
     return valid.length > 0 ? Array.from(new Set(valid)) : [...fallbackShifts];
   });
 }
+var SETUP_MODE_USER = {
+  id: "__setup__",
+  username: "setup",
+  fullName: "Initial Setup",
+  role: "superadmin" /* SUPERADMIN */,
+  hotelIds: ["ROYAL_MAJESTIC" /* ROYAL_MAJESTIC */, "AL_MANARA" /* AL_MANARA */],
+  isActive: true,
+  isSystemProtected: false,
+  createdAt: (/* @__PURE__ */ new Date(0)).toISOString(),
+  passwordSalt: "",
+  passwordHash: ""
+};
 function requireAuth(req, res, next) {
   const header = req.headers.authorization;
   const token = header && header.startsWith("Bearer ") ? header.slice(7).trim() : void 0;
   const user = getSessionUser(token);
   if (!user) {
+    if (!isAdminInitialized()) {
+      req.user = SETUP_MODE_USER;
+      req.authToken = void 0;
+      next();
+      return;
+    }
     res.status(401).json({ error: "Authentication required. Please sign in." });
     return;
   }
@@ -1759,24 +1804,96 @@ function createApp() {
   app.get("/api/auth/status", (_req, res) => {
     res.json({
       initialized: isAdminInitialized(),
-      primaryUsername: getPrimaryAllowedUser().username,
       clock: getServerClockPayload()
     });
   });
-  app.post("/api/auth/setup", (req, res) => {
+  app.post("/api/auth/firebase-sync", async (req, res) => {
     try {
-      const primary = getPrimaryAllowedUser();
-      if (isAdminInitialized()) {
-        res.status(409).json({ error: "System administrator is already initialized." });
+      const header = req.headers.authorization;
+      const bearerToken = header && header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+      const idToken = bearerToken || (typeof req.body?.idToken === "string" ? req.body.idToken.trim() : "");
+      if (!idToken) {
+        res.status(401).json({ error: "Firebase ID token is required to sync accounts." });
         return;
       }
+      await verifyFirebaseOwnerToken(idToken);
+      const rawUsers = req.body?.users;
+      if (!Array.isArray(rawUsers) || rawUsers.length > 200) {
+        res.status(400).json({ error: "Invalid users list for sync." });
+        return;
+      }
+      const validated = [];
+      const seenUsernames = /* @__PURE__ */ new Set();
+      const seenIds = /* @__PURE__ */ new Set();
+      for (const item of rawUsers) {
+        if (!item || typeof item !== "object") continue;
+        const id = typeof item.id === "string" ? item.id.trim() : "";
+        const username = typeof item.username === "string" ? item.username.trim().toLowerCase() : "";
+        const fullName = sanitizeText(item.fullName, 80);
+        const role = typeof item.role === "string" && VALID_ROLES.has(item.role) ? item.role : null;
+        const rawHotels = Array.isArray(item.hotelIds) ? item.hotelIds : [];
+        const hotelIds = Array.from(
+          new Set(rawHotels.filter((h) => typeof h === "string" && VALID_HOTELS.has(h)))
+        );
+        const isActive = Boolean(item.isActive);
+        const isSystemProtected = Boolean(item.isSystemProtected);
+        const passwordAlgo = item.passwordAlgo === "pbkdf2_sha256" ? "pbkdf2_sha256" : null;
+        const passwordSalt = typeof item.passwordSalt === "string" ? item.passwordSalt.trim().toLowerCase() : "";
+        const passwordHash = typeof item.passwordHash === "string" ? item.passwordHash.trim().toLowerCase() : "";
+        const createdAt = typeof item.createdAt === "string" && item.createdAt.length >= 10 && item.createdAt.length <= 40 ? item.createdAt : (/* @__PURE__ */ new Date()).toISOString();
+        if (!/^[a-zA-Z0-9_\-]{3,128}$/.test(id) || seenIds.has(id)) continue;
+        if (!/^[a-z0-9._\-]{3,40}$/.test(username) || seenUsernames.has(username)) continue;
+        if (!fullName || !role || !passwordAlgo) continue;
+        if (!/^[a-f0-9]{16,128}$/.test(passwordSalt) || !/^[a-f0-9]{32,256}$/.test(passwordHash)) continue;
+        if (role === "superadmin" /* SUPERADMIN */ && hotelIds.length !== 2) continue;
+        if (role === "admin" /* ADMIN */ && hotelIds.length !== 1) continue;
+        if (role === "scanner" /* SCANNER */ && (hotelIds.length < 1 || hotelIds.length > 2)) continue;
+        seenIds.add(id);
+        seenUsernames.add(username);
+        validated.push({
+          id,
+          username,
+          fullName,
+          role: isSystemProtected ? "superadmin" /* SUPERADMIN */ : role,
+          hotelIds,
+          isActive: isSystemProtected ? true : isActive,
+          isSystemProtected,
+          createdAt,
+          passwordAlgo,
+          passwordSalt,
+          passwordHash
+        });
+      }
+      replaceSyncedUsers(validated);
+      res.json({
+        initialized: isAdminInitialized(),
+        userCount: validated.length,
+        clock: getServerClockPayload()
+      });
+    } catch (err) {
+      res.status(401).json({
+        error: err instanceof Error ? err.message : "Firebase authentication verification failed."
+      });
+    }
+  });
+  app.post("/api/auth/setup", (req, res) => {
+    try {
+      if (isAdminInitialized()) {
+        res.status(409).json({ error: "Admin account is already created. Please sign in." });
+        return;
+      }
+      const username = sanitizeText(req.body?.username, 40).toLowerCase();
       const password = typeof req.body?.password === "string" ? req.body.password : "";
-      const fullName = sanitizeText(req.body?.fullName, 80) || primary.fullName;
+      const fullName = sanitizeText(req.body?.fullName, 80) || username || "Super Admin";
+      if (!username || !/^[a-z0-9._-]{3,40}$/.test(username)) {
+        res.status(400).json({ error: "Username must be 3\u201340 characters (letters, numbers, ., _, -)." });
+        return;
+      }
       if (password.length < 6 || password.length > 128) {
         res.status(400).json({ error: "Password must be between 6 and 128 characters." });
         return;
       }
-      const admin = bootstrapAdminAccount(password, fullName);
+      const admin = bootstrapAdminAccount(username, password, fullName);
       const token = createSession(admin.id);
       res.status(201).json({
         token,
@@ -2772,7 +2889,7 @@ function createApp() {
     const title = sanitizeText(req.body?.title, 100) || (lang === "ar" ? `\u0645\u0644\u0635\u0642\u0627\u062A \u0628\u0627\u0631\u0643\u0648\u062F (${validated.length} \xD7 75\xD750 \u0645\u0645)` : `Barcode Labels (${validated.length} x 75x50mm)`);
     const nowMs = Date.now();
     prunePrintJobs(nowMs);
-    const jobId = crypto3.randomBytes(24).toString("base64url");
+    const jobId = crypto4.randomBytes(24).toString("base64url");
     printJobs.set(jobId, {
       title,
       items: validated,
@@ -2802,7 +2919,7 @@ function createApp() {
       );
       return;
     }
-    const nonce = crypto3.randomBytes(16).toString("base64");
+    const nonce = crypto4.randomBytes(16).toString("base64");
     const autoPrint = req.query.auto !== "0";
     const html = buildPrintableStickersHtml(job.items, {
       title: job.title,
@@ -3065,10 +3182,12 @@ function createApp() {
     res.json({ users: listAllowedPublicUsers() });
   });
   app.post("/api/users", requireAuth, requireSuperAdmin, (req, res) => {
+    const isFirstUser = !isAdminInitialized();
     const username = sanitizeText(req.body?.username, 40).toLowerCase();
-    const fullName = sanitizeText(req.body?.fullName, 80);
+    const fullName = sanitizeText(req.body?.fullName, 80) || (isFirstUser ? username : "");
     const password = typeof req.body?.password === "string" ? req.body.password : "";
-    const role = typeof req.body?.role === "string" && VALID_ROLES.has(req.body.role) ? req.body.role : null;
+    const requestedRole = typeof req.body?.role === "string" && VALID_ROLES.has(req.body.role) ? req.body.role : null;
+    const role = isFirstUser ? "superadmin" /* SUPERADMIN */ : requestedRole;
     if (!username || !/^[a-z0-9._-]{3,40}$/.test(username)) {
       res.status(400).json({ error: "Username must be 3\u201340 characters (letters, numbers, ., _, -)." });
       return;
@@ -3085,9 +3204,8 @@ function createApp() {
       res.status(400).json({ error: "Valid role is required (superadmin, admin, or scanner)." });
       return;
     }
-    const primary = getPrimaryAllowedUser();
     const db = loadDb();
-    if (username === primary.username.toLowerCase() || db.users.some((u) => u.id !== "user-admin-root" && u.username.toLowerCase() === username)) {
+    if (db.users.some((u) => u.username.toLowerCase() === username)) {
       res.status(409).json({ error: `Username "${username}" already exists.` });
       return;
     }
@@ -3111,16 +3229,20 @@ function createApp() {
       }
       hotelIds = Array.from(new Set(valid));
     }
-    const { salt, hash } = hashPassword(password);
+    const requestedSalt = typeof req.body?.passwordSalt === "string" && /^[a-fA-F0-9]{16,128}$/.test(req.body.passwordSalt) ? req.body.passwordSalt : void 0;
+    const requestedId = typeof req.body?.id === "string" && /^[a-zA-Z0-9_\-]{3,128}$/.test(req.body.id) ? req.body.id : null;
+    const requestedCreatedAt = typeof req.body?.createdAt === "string" && req.body.createdAt.length >= 10 && req.body.createdAt.length <= 40 ? req.body.createdAt : null;
+    const { algo, salt, hash } = hashPassword(password, requestedSalt);
     const newUser = {
-      id: `user-${Date.now()}-${Math.floor(Math.random() * 1e3)}`,
+      id: requestedId || (isFirstUser ? `user-root-${Date.now()}` : `user-${Date.now()}-${Math.floor(Math.random() * 1e3)}`),
       username,
       fullName,
       role,
       hotelIds,
       isActive: true,
-      isSystemProtected: isProtectedAdminUsername(username),
-      createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+      isSystemProtected: isFirstUser,
+      createdAt: requestedCreatedAt || (/* @__PURE__ */ new Date()).toISOString(),
+      passwordAlgo: algo,
       passwordSalt: salt,
       passwordHash: hash
     };
@@ -3128,87 +3250,16 @@ function createApp() {
     appendAuditLog(db, {
       action: "USER_CREATE" /* USER_CREATE */,
       hotelId: hotelIds.length === 1 ? hotelIds[0] : null,
-      actor: req.user,
+      actor: isFirstUser ? newUser : req.user,
       target: `User ${username}`,
-      details: `Created ${role} account (${hotelIds.join(", ")})`
+      details: isFirstUser ? "Created initial protected Super Admin account" : `Created ${role} account (${hotelIds.join(", ")})`
     });
     saveDb(db);
-    res.status(201).json({ user: toPublicUser(newUser) });
+    res.status(201).json({ user: toPublicUser(newUser), firstUserCreated: isFirstUser });
   });
   app.patch("/api/users/:id", requireAuth, requireSuperAdmin, (req, res) => {
     const db = loadDb();
-    const allowed = findAllowedUserById(req.params.id);
-    if (allowed) {
-      let target2 = db.users.find(
-        (u) => u.id === allowed.id || u.username.toLowerCase() === allowed.username.toLowerCase()
-      );
-      const isProtected2 = allowed.isSystemProtected || isProtectedAdminUsername(allowed.username);
-      if (typeof req.body?.isActive === "boolean" && isProtected2 && !req.body.isActive) {
-        res.status(403).json({ error: "The primary admin user cannot be deactivated." });
-        return;
-      }
-      if (typeof req.body?.role === "string" && VALID_ROLES.has(req.body.role)) {
-        const newRole = req.body.role;
-        if (isProtected2 && newRole !== "superadmin" /* SUPERADMIN */) {
-          res.status(403).json({ error: "The primary admin user must remain a Super Admin." });
-          return;
-        }
-      }
-      const wantsPasswordUpdate = typeof req.body?.newPassword === "string" && req.body.newPassword.length > 0;
-      if (wantsPasswordUpdate) {
-        if (hasEnvCredential(allowed)) {
-          res.status(400).json({
-            error: `Password for "${allowed.username}" is controlled by ${allowed.passwordEnvKey} in server secrets.`
-          });
-          return;
-        }
-        if (req.body.newPassword.length < 6 || req.body.newPassword.length > 128) {
-          res.status(400).json({ error: "New password must be between 6 and 128 characters." });
-          return;
-        }
-      }
-      if (!target2) {
-        if (!wantsPasswordUpdate) {
-          res.status(400).json({
-            error: `Account "${allowed.username}" is configured via server secrets and has no stored local record to update.`
-          });
-          return;
-        }
-        const { salt, hash } = hashPassword(req.body.newPassword);
-        target2 = {
-          id: allowed.id,
-          username: allowed.username,
-          fullName: allowed.fullName,
-          role: allowed.role,
-          hotelIds: [...allowed.hotelIds],
-          isActive: true,
-          isSystemProtected: isProtected2,
-          createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-          passwordSalt: salt,
-          passwordHash: hash
-        };
-        db.users.push(target2);
-      } else if (wantsPasswordUpdate) {
-        const { salt, hash } = hashPassword(req.body.newPassword);
-        target2.passwordSalt = salt;
-        target2.passwordHash = hash;
-      }
-      if (req.body?.fullName !== void 0) {
-        const fn = sanitizeText(req.body.fullName, 80);
-        if (fn) target2.fullName = fn;
-      }
-      appendAuditLog(db, {
-        action: "USER_EDIT" /* USER_EDIT */,
-        hotelId: null,
-        actor: req.user,
-        target: `User ${target2.username}`,
-        details: `Updated user account settings / credentials`
-      });
-      saveDb(db);
-      res.json({ user: toPublicUser(target2) });
-      return;
-    }
-    const target = db.users.find((u) => u.id === req.params.id && u.id !== "user-admin-root");
+    const target = db.users.find((u) => u.id === req.params.id);
     if (!target) {
       res.status(404).json({ error: "User not found." });
       return;
@@ -3254,7 +3305,9 @@ function createApp() {
         res.status(400).json({ error: "New password must be between 6 and 128 characters." });
         return;
       }
-      const { salt, hash } = hashPassword(req.body.newPassword);
+      const requestedSalt = typeof req.body?.passwordSalt === "string" && /^[a-fA-F0-9]{16,128}$/.test(req.body.passwordSalt) ? req.body.passwordSalt : void 0;
+      const { algo, salt, hash } = hashPassword(req.body.newPassword, requestedSalt);
+      target.passwordAlgo = algo;
       target.passwordSalt = salt;
       target.passwordHash = hash;
       revokeUserSessions(target.id);
@@ -3270,16 +3323,8 @@ function createApp() {
     res.json({ user: toPublicUser(target) });
   });
   app.delete("/api/users/:id", requireAuth, requireSuperAdmin, (req, res) => {
-    const allowed = findAllowedUserById(req.params.id);
-    if (allowed) {
-      const check2 = canDeleteUser(allowed, req.user.id, allowed.id);
-      res.status(403).json({
-        error: check2.reason || "The primary account cannot be deleted."
-      });
-      return;
-    }
     const db = loadDb();
-    const idx = db.users.findIndex((u) => u.id === req.params.id && u.id !== "user-admin-root");
+    const idx = db.users.findIndex((u) => u.id === req.params.id);
     if (idx === -1) {
       res.status(404).json({ error: "User not found." });
       return;

@@ -16,6 +16,7 @@ import {
   UserPublic,
   UserRole,
 } from './types';
+import type { FirestoreUserRecord } from './firebase';
 
 // Bearer session token is kept strictly in JS memory (never localStorage/sessionStorage).
 let authToken: string | null = null;
@@ -114,6 +115,19 @@ export interface ReportSummaryPayload {
 export const api = {
   async authStatus() {
     const res = await request<{ initialized: boolean; clock: ServerClockPayload }>('/api/auth/status');
+    syncServerClock(res.clock.utcNowMs);
+    return res;
+  },
+
+  async syncFirebaseUsers(idToken: string, users: FirestoreUserRecord[]) {
+    const res = await request<{ initialized: boolean; userCount: number; clock: ServerClockPayload }>(
+      '/api/auth/firebase-sync',
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify({ users }),
+      }
+    );
     syncServerClock(res.clock.utcNowMs);
     return res;
   },
@@ -389,9 +403,12 @@ export const api = {
   },
 
   createUser(payload: {
+    id?: string;
     username: string;
     fullName: string;
     password: string;
+    passwordSalt?: string;
+    createdAt?: string;
     role: UserRole;
     hotelIds: HotelId[];
   }) {
@@ -409,6 +426,7 @@ export const api = {
       role: UserRole;
       hotelIds: HotelId[];
       newPassword: string;
+      passwordSalt: string;
     }>
   ) {
     return request<{ user: UserPublic }>(`/api/users/${encodeURIComponent(id)}`, {

@@ -10,6 +10,9 @@ interface LoginViewProps {
   clockMs: number;
   connectionError?: string;
   notice?: string;
+  needsFirebaseConnect?: boolean;
+  firebaseBusy?: boolean;
+  onConnectFirebase?: () => void;
   onRetry?: () => void;
   onAuthenticated: (user: UserPublic) => void;
 }
@@ -19,6 +22,9 @@ export function LoginView({
   clockMs,
   connectionError,
   notice,
+  needsFirebaseConnect = false,
+  firebaseBusy = false,
+  onConnectFirebase,
   onRetry,
   onAuthenticated,
 }: LoginViewProps) {
@@ -150,10 +156,22 @@ export function LoginView({
           </div>
 
           <h2 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
-            {connectionError ? t('setupTitle') : initialized ? t('signInTitle') : t('setupTitle')}
+            {needsFirebaseConnect
+              ? t('connectFirebaseTitle')
+              : connectionError
+                ? t('setupTitle')
+                : initialized
+                  ? t('signInTitle')
+                  : t('setupTitle')}
           </h2>
           <p className="mt-1.5 text-sm text-[#475569]">
-            {connectionError ? t('errConnectServer') : initialized ? t('signInSubtitle') : t('setupSubtitle')}
+            {needsFirebaseConnect
+              ? t('connectFirebaseDesc')
+              : connectionError
+                ? t('errConnectServer')
+                : initialized
+                  ? t('signInSubtitle')
+                  : t('setupSubtitle')}
           </p>
 
           {notice && !connectionError && !error && (
@@ -174,7 +192,28 @@ export function LoginView({
             </div>
           )}
 
-          {connectionError ? (
+          {needsFirebaseConnect ? (
+            <div className="mt-6 space-y-2.5">
+              <button
+                type="button"
+                disabled={firebaseBusy}
+                onClick={onConnectFirebase}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#065F46] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#047857] disabled:opacity-60 transition-colors"
+              >
+                <Lock className="w-4 h-4" />
+                {firebaseBusy ? t('connectingFirebase') : t('connectFirebaseBtn')}
+              </button>
+              {connectionError && onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-[#CBD5E1] px-4 py-2 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
+                >
+                  {t('retryConnection')}
+                </button>
+              )}
+            </div>
+          ) : connectionError ? (
             <div className="mt-6">
               <button
                 type="button"

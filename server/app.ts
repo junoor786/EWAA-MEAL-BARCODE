@@ -62,12 +62,14 @@ import {
   isAdminInitialized,
   listAllowedPublicUsers,
   loadDb,
+  replaceSyncedUsers,
   revokeSession,
   revokeUserSessions,
   saveDb,
   StoredUser,
   toPublicUser,
 } from './store';
+import { verifyFirebaseOwnerToken } from './firebaseToken';
 
 interface AuthedRequest extends Request {
   user?: StoredUser;
@@ -165,6 +167,86 @@ export function createApp(): express.Express {
       initialized: isAdminInitialized(),
       clock: getServerClockPayload(),
     });
+  });
+
+  app.post('/api/auth/firebase-sync', async (req, res) => {
+    try {
+      const header = req.headers.authorization;
+      const bearerToken = header && header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+      const idToken = bearerToken || (typeof req.body?.idToken === 'string' ? req.body.idToken.trim() : '');
+      if (!idToken) {
+        res.status(401).json({ error: 'Firebase ID token is required to sync accounts.' });
+        return;
+      }
+
+      await verifyFirebaseOwnerToken(idToken);
+
+      const rawUsers = req.body?.users;
+      if (!Array.isArray(rawUsers) || rawUsers.length > 200) {
+        res.status(400).json({ error: 'Invalid users list for sync.' });
+        return;
+      }
+
+      const validated: StoredUser[] = [];
+      const seenUsernames = new Set<string>();
+      const seenIds = new Set<string>();
+
+      for (const item of rawUsers) {
+        if (!item || typeof item !== 'object') continue;
+        const id = typeof item.id === 'string' ? item.id.trim() : '';
+        const username = typeof item.username === 'string' ? item.username.trim().toLowerCase() : '';
+        const fullName = sanitizeText(item.fullName, 80);
+        const role = typeof item.role === 'string' && VALID_ROLES.has(item.role) ? (item.role as UserRole) : null;
+        const rawHotels = Array.isArray(item.hotelIds) ? item.hotelIds : [];
+        const hotelIds: HotelId[] = Array.from(
+          new Set<HotelId>(rawHotels.filter((h: unknown): h is HotelId => typeof h === 'string' && VALID_HOTELS.has(h)))
+        );
+        const isActive = Boolean(item.isActive);
+        const isSystemProtected = Boolean(item.isSystemProtected);
+        const passwordAlgo = item.passwordAlgo === 'pbkdf2_sha256' ? 'pbkdf2_sha256' : null;
+        const passwordSalt = typeof item.passwordSalt === 'string' ? item.passwordSalt.trim().toLowerCase() : '';
+        const passwordHash = typeof item.passwordHash === 'string' ? item.passwordHash.trim().toLowerCase() : '';
+        const createdAt =
+          typeof item.createdAt === 'string' && item.createdAt.length >= 10 && item.createdAt.length <= 40
+            ? item.createdAt
+            : new Date().toISOString();
+
+        if (!/^[a-zA-Z0-9_\-]{3,128}$/.test(id) || seenIds.has(id)) continue;
+        if (!/^[a-z0-9._\-]{3,40}$/.test(username) || seenUsernames.has(username)) continue;
+        if (!fullName || !role || !passwordAlgo) continue;
+        if (!/^[a-f0-9]{16,128}$/.test(passwordSalt) || !/^[a-f0-9]{32,256}$/.test(passwordHash)) continue;
+        if (role === UserRole.SUPERADMIN && hotelIds.length !== 2) continue;
+        if (role === UserRole.ADMIN && hotelIds.length !== 1) continue;
+        if (role === UserRole.SCANNER && (hotelIds.length < 1 || hotelIds.length > 2)) continue;
+
+        seenIds.add(id);
+        seenUsernames.add(username);
+        validated.push({
+          id,
+          username,
+          fullName,
+          role: isSystemProtected ? UserRole.SUPERADMIN : role,
+          hotelIds,
+          isActive: isSystemProtected ? true : isActive,
+          isSystemProtected,
+          createdAt,
+          passwordAlgo,
+          passwordSalt,
+          passwordHash,
+        });
+      }
+
+      replaceSyncedUsers(validated);
+      res.json({
+        initialized: isAdminInitialized(),
+        userCount: validated.length,
+        clock: getServerClockPayload(),
+      });
+    } catch (err) {
+      res.status(401).json({
+        error: err instanceof Error ? err.message : 'Firebase authentication verification failed.',
+      });
+    }
   });
 
   app.post('/api/auth/setup', (req, res) => {
@@ -1785,16 +1867,30 @@ export function createApp(): express.Express {
       hotelIds = Array.from(new Set(valid));
     }
 
-    const { salt, hash } = hashPassword(password);
+    const requestedSalt =
+      typeof req.body?.passwordSalt === 'string' && /^[a-fA-F0-9]{16,128}$/.test(req.body.passwordSalt)
+        ? req.body.passwordSalt
+        : undefined;
+    const requestedId =
+      typeof req.body?.id === 'string' && /^[a-zA-Z0-9_\-]{3,128}$/.test(req.body.id)
+        ? req.body.id
+        : null;
+    const requestedCreatedAt =
+      typeof req.body?.createdAt === 'string' && req.body.createdAt.length >= 10 && req.body.createdAt.length <= 40
+        ? req.body.createdAt
+        : null;
+
+    const { algo, salt, hash } = hashPassword(password, requestedSalt);
     const newUser: StoredUser = {
-      id: isFirstUser ? `user-root-${Date.now()}` : `user-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      id: requestedId || (isFirstUser ? `user-root-${Date.now()}` : `user-${Date.now()}-${Math.floor(Math.random() * 1000)}`),
       username,
       fullName,
       role,
       hotelIds,
       isActive: true,
       isSystemProtected: isFirstUser,
-      createdAt: new Date().toISOString(),
+      createdAt: requestedCreatedAt || new Date().toISOString(),
+      passwordAlgo: algo,
       passwordSalt: salt,
       passwordHash: hash,
     };
@@ -1862,7 +1958,12 @@ export function createApp(): express.Express {
         res.status(400).json({ error: 'New password must be between 6 and 128 characters.' });
         return;
       }
-      const { salt, hash } = hashPassword(req.body.newPassword);
+      const requestedSalt =
+        typeof req.body?.passwordSalt === 'string' && /^[a-fA-F0-9]{16,128}$/.test(req.body.passwordSalt)
+          ? req.body.passwordSalt
+          : undefined;
+      const { algo, salt, hash } = hashPassword(req.body.newPassword, requestedSalt);
+      target.passwordAlgo = algo;
       target.passwordSalt = salt;
       target.passwordHash = hash;
       revokeUserSessions(target.id);

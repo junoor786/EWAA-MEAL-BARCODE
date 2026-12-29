@@ -2,16 +2,35 @@ import { FormEvent, useEffect, useState } from 'react';
 import { KeyRound, Lock, Plus, Trash2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { HOTEL_LIST, isProtectedAdminUsername } from '../lib/hotel';
+import {
+  createFirestoreUser,
+  deleteFirestoreUser,
+  formatFirestoreErrorForUser,
+  updateFirestoreUserActive,
+  updateFirestoreUserPassword,
+} from '../lib/firebase';
 import { useI18n } from '../lib/i18n';
 import { HotelId, UserPublic, UserRole } from '../lib/types';
 
 interface UsersViewProps {
   currentUser: UserPublic;
   isSetupMode?: boolean;
+  firebaseConnected?: boolean;
+  firebaseBusy?: boolean;
+  onConnectFirebase?: () => Promise<void>;
+  onSyncFromFirebase?: () => Promise<void>;
   onFirstUserCreated?: () => void;
 }
 
-export function UsersView({ currentUser, isSetupMode = false, onFirstUserCreated }: UsersViewProps) {
+export function UsersView({
+  currentUser,
+  isSetupMode = false,
+  firebaseConnected = false,
+  firebaseBusy = false,
+  onConnectFirebase,
+  onSyncFromFirebase,
+  onFirstUserCreated,
+}: UsersViewProps) {
   const { t, hotelName, hotelShortName, roleLabel } = useI18n();
   const [users, setUsers] = useState<UserPublic[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,18 +56,22 @@ export function UsersView({ currentUser, isSetupMode = false, onFirstUserCreated
     setLoading(true);
     setError('');
     try {
+      if (firebaseConnected && onSyncFromFirebase) {
+        await onSyncFromFirebase();
+      }
       const res = await api.getUsers();
       setUsers(res.users);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('noUsers'));
+      setError(formatFirestoreErrorForUser(err, t('noUsers')));
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadUsers();
-  }, []);
+    void loadUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebaseConnected]);
 
   const handleRoleChange = (nextRole: UserRole) => {
     setRole(nextRole);
@@ -74,21 +97,46 @@ export function UsersView({ currentUser, isSetupMode = false, onFirstUserCreated
   const handleCreateUser = async (e: FormEvent) => {
     e.preventDefault();
     setFormError('');
+    if (!firebaseConnected) {
+      setFormError(t('errFirebaseRequired'));
+      return;
+    }
     if (!username.trim() || !fullName.trim() || password.length < 6) {
       setFormError(t('errUserReq'));
       return;
     }
     setSaving(true);
+    let createdFirestoreId: string | null = null;
     try {
       const effectiveRole = isSetupMode ? UserRole.SUPERADMIN : role;
       const effectiveHotels =
         effectiveRole === UserRole.SUPERADMIN
           ? [HotelId.ROYAL_MAJESTIC, HotelId.AL_MANARA]
           : selectedHotels;
-      const res = await api.createUser({
+      const newId = isSetupMode
+        ? `user-root-${Date.now()}`
+        : `user-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      const createdAt = new Date().toISOString();
+
+      const fbRecord = await createFirestoreUser({
+        id: newId,
         username: username.trim().toLowerCase(),
         fullName: fullName.trim(),
         password,
+        role: effectiveRole,
+        hotelIds: effectiveHotels,
+        isSystemProtected: isSetupMode,
+        createdAt,
+      });
+      createdFirestoreId = fbRecord.id;
+
+      const res = await api.createUser({
+        id: fbRecord.id,
+        username: fbRecord.username,
+        fullName: fbRecord.fullName,
+        password,
+        passwordSalt: fbRecord.passwordSalt,
+        createdAt: fbRecord.createdAt,
         role: effectiveRole,
         hotelIds: effectiveHotels,
       });
@@ -104,24 +152,42 @@ export function UsersView({ currentUser, isSetupMode = false, onFirstUserCreated
       setFeedback(t('msgUserCreated', { role: roleLabel(res.user.role), user: res.user.username }));
       setTimeout(() => setFeedback(''), 4000);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : t('errUserReq'));
+      if (createdFirestoreId) {
+        try {
+          await deleteFirestoreUser(createdFirestoreId);
+        } catch {
+          // Best-effort rollback if server validation rejected the new user.
+        }
+      }
+      setFormError(formatFirestoreErrorForUser(err, t('errUserReq')));
     } finally {
       setSaving(false);
     }
   };
 
   const handleToggleActive = async (target: UserPublic) => {
+    if (!firebaseConnected) {
+      setError(t('errFirebaseRequired'));
+      return;
+    }
+    setError('');
     try {
-      const res = await api.updateUser(target.id, { isActive: !target.isActive });
+      const nextActive = !target.isActive;
+      const res = await api.updateUser(target.id, { isActive: nextActive });
+      await updateFirestoreUserActive(target.id, nextActive);
       setUsers((prev) => prev.map((u) => (u.id === target.id ? res.user : u)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('noUsers'));
+      setError(formatFirestoreErrorForUser(err, t('noUsers')));
     }
   };
 
   const handleResetPassword = async (e: FormEvent) => {
     e.preventDefault();
     if (!resetTarget) return;
+    if (!firebaseConnected) {
+      setError(t('errFirebaseRequired'));
+      return;
+    }
     if (newPassword.length < 6) {
       setError(t('errNewPassLen'));
       return;
@@ -129,26 +195,33 @@ export function UsersView({ currentUser, isSetupMode = false, onFirstUserCreated
     setSaving(true);
     setError('');
     try {
-      await api.updateUser(resetTarget.id, { newPassword });
+      const { salt } = await updateFirestoreUserPassword(resetTarget.id, newPassword);
+      await api.updateUser(resetTarget.id, { newPassword, passwordSalt: salt });
       setFeedback(t('msgPasswordUpdated', { user: resetTarget.username }));
       setResetTarget(null);
       setNewPassword('');
       setTimeout(() => setFeedback(''), 4000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('errNewPassLen'));
+      setError(formatFirestoreErrorForUser(err, t('errNewPassLen')));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteUser = async (target: UserPublic) => {
+    if (!firebaseConnected) {
+      setError(t('errFirebaseRequired'));
+      return;
+    }
+    setError('');
     try {
       await api.deleteUser(target.id);
+      await deleteFirestoreUser(target.id);
       setUsers((prev) => prev.filter((u) => u.id !== target.id));
       setFeedback(t('msgUserDeleted', { user: target.username }));
       setTimeout(() => setFeedback(''), 3500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('noUsers'));
+      setError(formatFirestoreErrorForUser(err, t('noUsers')));
     }
   };
 
@@ -177,6 +250,27 @@ export function UsersView({ currentUser, isSetupMode = false, onFirstUserCreated
         </button>
       </div>
 
+      {!firebaseConnected && (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-xs text-[#92400E]">
+          <p className="font-medium">{t('firebaseUsersBanner')}</p>
+          {onConnectFirebase && (
+            <button
+              type="button"
+              disabled={firebaseBusy}
+              onClick={() => {
+                setError('');
+                onConnectFirebase().catch((err) => {
+                  setError(formatFirestoreErrorForUser(err, t('errConnectServer')));
+                });
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#065F46] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#047857] disabled:opacity-60 whitespace-nowrap shrink-0"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              {firebaseBusy ? t('connectingFirebase') : t('connectFirebaseBtn')}
+            </button>
+          )}
+        </div>
+      )}
       {feedback && (
         <div className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-xs font-medium text-[#065F46]">
           {feedback}

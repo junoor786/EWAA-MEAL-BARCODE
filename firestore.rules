@@ -1,0 +1,201 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Reusable Security Primitives ----------
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 3
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerEmail() {
+      return isVerified() && request.auth.token.email == 'junoor.saudi@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwnerEmail()
+        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidHotelIds(role, hotelIds) {
+      return hotelIds is list
+        && hotelIds.size() >= 1
+        && hotelIds.size() <= 2
+        && hotelIds[0] is string
+        && hotelIds.hasOnly(['ROYAL_MAJESTIC', 'AL_MANARA'])
+        && (
+          (role == 'superadmin' && hotelIds.size() == 2)
+          || (role == 'admin' && hotelIds.size() == 1)
+          || (role == 'scanner' && hotelIds.size() >= 1 && hotelIds.size() <= 2)
+        );
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll([
+          'id',
+          'username',
+          'fullName',
+          'role',
+          'hotelIds',
+          'isActive',
+          'isSystemProtected',
+          'passwordAlgo',
+          'passwordSalt',
+          'passwordHash',
+          'createdAt',
+          'createdAtTs',
+          'updatedAtTs'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'username',
+          'fullName',
+          'role',
+          'hotelIds',
+          'isActive',
+          'isSystemProtected',
+          'passwordAlgo',
+          'passwordSalt',
+          'passwordHash',
+          'createdAt',
+          'createdAtTs',
+          'updatedAtTs'
+        ])
+        && data.id is string
+        && data.id == userId
+        && data.id.size() >= 3
+        && data.id.size() <= 128
+        && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.username is string
+        && data.username.size() >= 3
+        && data.username.size() <= 40
+        && data.username.matches('^[a-z0-9._\\-]{3,40}$')
+        && data.fullName is string
+        && data.fullName.size() >= 1
+        && data.fullName.size() <= 80
+        && data.role is string
+        && data.role in ['superadmin', 'admin', 'scanner']
+        && isValidHotelIds(data.role, data.hotelIds)
+        && data.isActive is bool
+        && data.isSystemProtected is bool
+        && data.passwordAlgo is string
+        && data.passwordAlgo == 'pbkdf2_sha256'
+        && data.passwordSalt is string
+        && data.passwordSalt.size() >= 16
+        && data.passwordSalt.size() <= 128
+        && data.passwordSalt.matches('^[a-fA-F0-9]+$')
+        && data.passwordHash is string
+        && data.passwordHash.size() >= 32
+        && data.passwordHash.size() <= 256
+        && data.passwordHash.matches('^[a-fA-F0-9]+$')
+        && data.createdAt is string
+        && data.createdAt.size() >= 10
+        && data.createdAt.size() <= 40
+        && data.createdAtTs is timestamp
+        && data.updatedAtTs is timestamp
+        && (!data.isSystemProtected || (data.role == 'superadmin' && data.isActive == true));
+    }
+
+    function isValidAdminMember(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAtTs'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAtTs'])
+        && data.uid is string
+        && data.uid == adminUid
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.role is string
+        && data.role in ['owner', 'admin']
+        && data.createdAtTs is timestamp;
+    }
+
+    function isImmutableUserCore() {
+      return incoming().id == existing().id
+        && incoming().username == existing().username
+        && incoming().isSystemProtected == existing().isSystemProtected
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdAtTs == existing().createdAtTs;
+    }
+
+    // ---------- /users Collection (PII / Password Hashes — Admin Only) ----------
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isAdmin();
+      allow list: if isAdmin() && resource.data.role in ['superadmin', 'admin', 'scanner'];
+
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAtTs == request.time
+        && incoming().updatedAtTs == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && isImmutableUserCore()
+        && incoming().updatedAtTs == request.time
+        && (
+          // Action: Toggle active status (prohibited on protected admin)
+          (
+            !existing().isSystemProtected
+            && incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'updatedAtTs'])
+          )
+          // Action: Reset password (salted PBKDF2-SHA256)
+          || incoming().diff(existing()).affectedKeys().hasOnly(['passwordAlgo', 'passwordSalt', 'passwordHash', 'updatedAtTs'])
+          // Action: Update display name, role, or hotel assignment (protected admin must remain superadmin)
+          || (
+            (!existing().isSystemProtected || incoming().role == 'superadmin')
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'role', 'hotelIds', 'updatedAtTs'])
+          )
+        );
+
+      allow delete: if isAdmin()
+        && isValidId(userId)
+        && !existing().isSystemProtected;
+    }
+
+    // ---------- /admins Collection (Authorized Firebase Admin UIDs) ----------
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isVerified() && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isOwnerEmail() && resource.data.role in ['owner', 'admin'];
+      allow create: if isOwnerEmail()
+        && isValidId(adminUid)
+        && isValidAdminMember(incoming(), adminUid)
+        && incoming().createdAtTs == request.time;
+      allow update: if isOwnerEmail()
+        && isValidId(adminUid)
+        && isValidAdminMember(incoming(), adminUid)
+        && incoming().uid == existing().uid
+        && incoming().createdAtTs == existing().createdAtTs
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+      allow delete: if isOwnerEmail() && isValidId(adminUid);
+    }
+  }
+}

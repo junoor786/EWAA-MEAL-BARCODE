@@ -28,6 +28,7 @@ import { hashPassword, safeCompareStrings, verifyPassword } from './users';
 export { hashPassword, safeCompareStrings, verifyPassword };
 
 export interface StoredUser extends UserPublic {
+  passwordAlgo?: string;
   passwordSalt: string;
   passwordHash: string;
 }
@@ -289,7 +290,7 @@ export function bootstrapAdminAccount(
     throw new Error('Username must be 3–40 characters (letters, numbers, ., _, -).');
   }
   const db = loadDb();
-  const { salt, hash } = hashPassword(password);
+  const { algo, salt, hash } = hashPassword(password);
   const adminUser: StoredUser = {
     id: `user-root-${Date.now()}`,
     username,
@@ -299,6 +300,7 @@ export function bootstrapAdminAccount(
     isActive: true,
     isSystemProtected: true,
     createdAt: new Date().toISOString(),
+    passwordAlgo: algo,
     passwordSalt: salt,
     passwordHash: hash,
   };
@@ -314,8 +316,28 @@ export function authenticateUser(usernameInput: string, passwordInput: string): 
   const db = loadDb();
   const user = db.users.find((u) => u.username.toLowerCase() === username);
   if (!user || !user.isActive) return null;
-  if (!verifyPassword(passwordInput, user.passwordSalt, user.passwordHash)) return null;
+  if (!verifyPassword(passwordInput, user.passwordSalt, user.passwordHash, user.passwordAlgo)) return null;
   return user;
+}
+
+export function replaceSyncedUsers(syncedUsers: StoredUser[]): void {
+  const db = loadDb();
+  const nextById = new Map(syncedUsers.map((u) => [u.id, u]));
+
+  for (const existing of db.users) {
+    const next = nextById.get(existing.id);
+    if (!next || !next.isActive || next.passwordHash !== existing.passwordHash) {
+      revokeUserSessions(existing.id);
+    }
+  }
+
+  db.users = syncedUsers.map((u) => ({
+    ...u,
+    isSystemProtected: Boolean(u.isSystemProtected),
+    role: u.isSystemProtected ? UserRole.SUPERADMIN : u.role,
+    isActive: u.isSystemProtected ? true : Boolean(u.isActive),
+  }));
+  saveDb(db);
 }
 
 export function createSession(userId: string): string {

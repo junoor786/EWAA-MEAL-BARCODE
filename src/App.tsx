@@ -1,5 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { User as FirebaseUser } from 'firebase/auth';
 import { api, getSyncedNowMs } from './lib/api';
+import {
+  formatFirestoreErrorForUser,
+  isFirebaseAuthAuthorizedAdmin,
+  listFirestoreUsers,
+  signInFirebaseWithGoogle,
+  signOutFirebase,
+  subscribeFirebaseAuth,
+} from './lib/firebase';
 import { useI18n } from './lib/i18n';
 import { HotelId, UserPublic, UserRole } from './lib/types';
 import { LoginView } from './components/LoginView';
@@ -27,6 +36,12 @@ const INITIAL_SETUP_USER: UserPublic = {
 export default function App() {
   const { t } = useI18n();
   const [booting, setBooting] = useState(true);
+  const [firebaseAuthReady, setFirebaseAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [firebaseAuthorized, setFirebaseAuthorized] = useState(false);
+  const [firebaseBusy, setFirebaseBusy] = useState(false);
+  const [needsFirebaseConnect, setNeedsFirebaseConnect] = useState(false);
+
   const [initialized, setInitialized] = useState(false);
   const [statusError, setStatusError] = useState('');
   const [loginNotice, setLoginNotice] = useState('');
@@ -42,36 +57,104 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const checkAuthStatus = () => {
-    setBooting(true);
-    setStatusError('');
-    api
-      .authStatus()
-      .then((res) => {
+  useEffect(() => {
+    const unsub = subscribeFirebaseAuth((nextUser) => {
+      setFirebaseUser(nextUser);
+      setFirebaseAuthReady(true);
+    });
+    return unsub;
+  }, []);
+
+  const syncFromFirestore = useCallback(
+    async (fbUser: FirebaseUser): Promise<boolean> => {
+      const authorized = await isFirebaseAuthAuthorizedAdmin(fbUser);
+      setFirebaseAuthorized(authorized);
+      if (!authorized) {
+        await signOutFirebase();
+        throw new Error(t('errFirebaseUnauthorized'));
+      }
+      const fbUsers = await listFirestoreUsers();
+      const idToken = await fbUser.getIdToken(false);
+      const syncRes = await api.syncFirebaseUsers(idToken, fbUsers);
+      setClockMs(getSyncedNowMs());
+      setInitialized(syncRes.initialized);
+      setNeedsFirebaseConnect(false);
+      return syncRes.initialized;
+    },
+    [t]
+  );
+
+  const checkAuthStatus = useCallback(
+    async (fbUserOverride?: FirebaseUser | null) => {
+      setBooting(true);
+      setStatusError('');
+      const activeFbUser = fbUserOverride !== undefined ? fbUserOverride : firebaseUser;
+      try {
+        if (activeFbUser) {
+          const isInit = await syncFromFirestore(activeFbUser);
+          if (!isInit) {
+            setUser(INITIAL_SETUP_USER);
+            setActiveTab('overview');
+          } else {
+            setUser((prev) => (prev && prev.id !== '__setup__' ? prev : null));
+          }
+          return;
+        }
+
+        const res = await api.authStatus();
         if (typeof res?.initialized !== 'boolean') {
           throw new Error('Invalid status response from server.');
         }
         setInitialized(res.initialized);
         setClockMs(getSyncedNowMs());
-        // Start directly inside the app until the first admin account is created in Users.
-        if (!res.initialized) {
+
+        if (res.initialized) {
+          setNeedsFirebaseConnect(false);
+          setUser((prev) => (prev && prev.id !== '__setup__' ? prev : null));
+        } else {
+          // Server has no accounts in memory/tmp; require Firebase connection first so saved users load back.
+          setNeedsFirebaseConnect(true);
+          setUser(null);
+        }
+      } catch (err) {
+        setStatusError(formatFirestoreErrorForUser(err, t('errConnectServer')));
+      } finally {
+        setBooting(false);
+      }
+    },
+    [firebaseUser, syncFromFirestore, t]
+  );
+
+  useEffect(() => {
+    if (!firebaseAuthReady) return;
+    void checkAuthStatus(firebaseUser);
+    // Run initial boot sync once Firebase Auth finishes restoring its session.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebaseAuthReady]);
+
+  const handleConnectFirebase = async () => {
+    setFirebaseBusy(true);
+    setStatusError('');
+    try {
+      const fbUser = await signInFirebaseWithGoogle();
+      setFirebaseUser(fbUser);
+      const isInit = await syncFromFirestore(fbUser);
+      if (!user) {
+        if (!isInit) {
           setUser(INITIAL_SETUP_USER);
           setActiveTab('overview');
         } else {
           setUser(null);
         }
-      })
-      .catch((err) => {
-        setStatusError(err instanceof Error ? err.message : t('errConnectServer'));
-      })
-      .finally(() => {
-        setBooting(false);
-      });
+      }
+    } catch (err) {
+      const message = formatFirestoreErrorForUser(err, t('errConnectServer'));
+      setStatusError(message);
+      throw new Error(message);
+    } finally {
+      setFirebaseBusy(false);
+    }
   };
-
-  useEffect(() => {
-    checkAuthStatus();
-  }, []);
 
   const handleAuthenticated = (authenticatedUser: UserPublic) => {
     setUser(authenticatedUser);
@@ -117,20 +200,30 @@ export default function App() {
     );
   }
 
-  if (statusError || !user) {
+  if (statusError || needsFirebaseConnect || !user) {
     return (
       <LoginView
         initialized={initialized}
         clockMs={clockMs}
         connectionError={statusError}
         notice={loginNotice}
-        onRetry={checkAuthStatus}
+        needsFirebaseConnect={needsFirebaseConnect}
+        firebaseBusy={firebaseBusy}
+        onConnectFirebase={async () => {
+          try {
+            await handleConnectFirebase();
+          } catch {
+            // Error is already surfaced via statusError
+          }
+        }}
+        onRetry={() => void checkAuthStatus(firebaseUser)}
         onAuthenticated={handleAuthenticated}
       />
     );
   }
 
   const isSetupMode = !initialized && user.id === '__setup__';
+  const firebaseConnected = Boolean(firebaseUser && firebaseAuthorized);
 
   return (
     <SidebarLayout
@@ -183,6 +276,14 @@ export default function App() {
         <UsersView
           currentUser={user}
           isSetupMode={isSetupMode}
+          firebaseConnected={firebaseConnected}
+          firebaseBusy={firebaseBusy}
+          onConnectFirebase={handleConnectFirebase}
+          onSyncFromFirebase={async () => {
+            if (firebaseUser) {
+              await syncFromFirestore(firebaseUser);
+            }
+          }}
           onFirstUserCreated={handleFirstUserCreated}
         />
       )}

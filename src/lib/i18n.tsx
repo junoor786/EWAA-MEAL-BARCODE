@@ -619,6 +619,14 @@ const MESSAGES = {
     setupUsersEmptyDesc: 'This first account becomes the protected Super Admin for both hotels. Once created, the Sign In landing page will appear.',
     setupModeRoleNote: 'The first account is automatically created as a protected Super Admin for both hotels.',
     firstAdminCreatedNotice: 'Admin account created. Please sign in with your new username and password.',
+    // Firebase persistence
+    connectFirebaseTitle: 'Connect Firebase',
+    connectFirebaseDesc: 'Sign in with your Google account to load and save user accounts in Firebase.',
+    connectFirebaseBtn: 'Connect Firebase with Google',
+    connectingFirebase: 'Connecting Firebase...',
+    firebaseUsersBanner: 'Connect Firebase to create, update, or delete accounts permanently.',
+    errFirebaseRequired: 'Please connect Firebase first so changes are saved permanently.',
+    errFirebaseUnauthorized: 'Please sign in with the authorized owner Google account.',
     // DatePicker
     pickDateTitle: 'Select date from calendar (ddmmyy)',
   },
@@ -1117,6 +1125,14 @@ const MESSAGES = {
     setupUsersEmptyDesc: 'سيكون هذا الحساب الأول هو المدير العام المحمي لكلا الفندقين. بعد إنشائه ستظهر صفحة تسجيل الدخول.',
     setupModeRoleNote: 'يتم إنشاء الحساب الأول تلقائياً كمدير عام محمي لكلا الفندقين.',
     firstAdminCreatedNotice: 'تم إنشاء حساب المدير. يرجى تسجيل الدخول باسم المستخدم وكلمة المرور الجديدة.',
+    // Firebase persistence
+    connectFirebaseTitle: 'ربط Firebase',
+    connectFirebaseDesc: 'سجل الدخول بحساب Google لتحميل وحفظ حسابات المستخدمين في Firebase.',
+    connectFirebaseBtn: 'ربط Firebase عبر Google',
+    connectingFirebase: 'جاري الربط بـ Firebase...',
+    firebaseUsersBanner: 'قم بربط Firebase لإنشاء الحسابات أو تعديلها أو حذفها بشكل دائم.',
+    errFirebaseRequired: 'يرجى ربط Firebase أولاً لحفظ التغييرات بشكل دائم.',
+    errFirebaseUnauthorized: 'يرجى تسجيل الدخول بحساب Google المالك المصرح له.',
     // DatePicker
     pickDateTitle: 'اختر التاريخ من التقويم (ddmmyy)',
   },
