@@ -129,17 +129,17 @@ export function EligibleGuestsReportPanel({
   return (
     <div className="space-y-4">
       {/* Controls */}
-      <div className="rounded-xl bg-white border border-[#E2E8F0] p-4 space-y-4">
+      <div className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm p-4 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-[#0F172A]">{t('eligiblePdfTitle')}</h3>
-            <p className="text-xs text-[#64748B]">{t('eligiblePdfDesc')}</p>
+            <h3 className="text-sm font-semibold text-[#1C1917]">{t('eligiblePdfTitle')}</h3>
+            <p className="text-xs text-[#78716C]">{t('eligiblePdfDesc')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={loadData}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8CFD2] bg-white px-3 py-2 text-xs font-medium text-[#881337] hover:bg-[#FFF1F2]"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               {t('refresh')}
@@ -148,7 +148,7 @@ export function EligibleGuestsReportPanel({
               type="button"
               disabled={!data || data.rows.length === 0}
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8CFD2] bg-white px-3 py-2 text-xs font-medium text-[#881337] hover:bg-[#FFF1F2] disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
               {t('exportCsv')}
@@ -157,7 +157,7 @@ export function EligibleGuestsReportPanel({
               type="button"
               disabled={!data || data.rows.length === 0}
               onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#065F46] px-4 py-2 text-xs font-medium text-white hover:bg-[#047857] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#9F1239] to-[#B91C1C] px-4 py-2 text-xs font-semibold text-white hover:from-[#881337] hover:to-[#991B1B] shadow-xs disabled:opacity-50"
             >
               <FileDown className="w-3.5 h-3.5" />
               {t('downloadPdf')}
@@ -166,18 +166,18 @@ export function EligibleGuestsReportPanel({
         </div>
 
         {/* Meal Selection Buttons */}
-        <div className="space-y-1.5 pt-2 border-t border-[#F1F5F9]">
-          <span className="block text-[11px] font-medium text-[#64748B]">{t('mealSelection')}</span>
+        <div className="space-y-1.5 pt-2 border-t border-[#F5E6E8]">
+          <span className="block text-[11px] font-medium text-[#78716C]">{t('mealSelection')}</span>
           <div className="flex flex-wrap gap-2">
             {mealOptions.map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => setMealFilter(opt.id)}
-                className={`px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors ${
+                className={`px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all ${
                   mealFilter === opt.id
-                    ? 'border-[#0F766E] bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
-                    : 'border-[#BBDAD8] bg-[#F4FBFB] text-[#0F5257] hover:bg-[#E6F4F1]'
+                    ? 'border-[#9F1239] bg-gradient-to-r from-[#9F1239] to-[#B91C1C] text-white shadow-xs'
+                    : 'border-[#E8CFD2] bg-[#FFF8F8] text-[#7F1426] hover:bg-[#FFF1F2]'
                 }`}
               >
                 {opt.label}
@@ -206,12 +206,12 @@ export function EligibleGuestsReportPanel({
               <span className="block text-[11px] font-medium text-[#64748B] mb-1">
                 {t('hotel')}
               </span>
-              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('hotel')}>
+              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#FDF2F3] p-1" role="group" aria-label={t('hotel')}>
                 <button
                   type="button"
                   onClick={() => setHotelFilter('ALL')}
                   className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                    hotelFilter === 'ALL' ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                    hotelFilter === 'ALL' ? 'bg-[#9F1239] text-white' : 'text-[#7F1426] hover:bg-white/80'
                   }`}
                 >
                   {t('bothHotels')}
@@ -222,7 +222,7 @@ export function EligibleGuestsReportPanel({
                     type="button"
                     onClick={() => setHotelFilter(hid)}
                     className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                      hotelFilter === hid ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                      hotelFilter === hid ? 'bg-[#9F1239] text-white' : 'text-[#7F1426] hover:bg-white/80'
                     }`}
                   >
                     {hotelShortName(hid)}
@@ -301,10 +301,10 @@ export function EligibleGuestsReportPanel({
       {/* KPI Row */}
       {summary && (
         <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-          <div className="rounded-xl bg-gradient-to-br from-[#CCFBF1] to-[#E0F2FE] border border-[#5EEAD4] p-3.5 shadow-xs">
-            <p className="text-[11px] font-semibold text-[#0F766E]">{t('totalEligible')}</p>
-            <p className="mt-1 text-2xl font-bold text-[#0F172A] tabular-nums">{summary.totalEligibleGuests}</p>
-            <p className="text-[11px] font-medium text-[#115E59] tabular-nums">{t('entriesCount', { n: summary.totalRecords })}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#FFE4E6] via-[#FFF1F2] to-[#FCE7F3]/70 border border-[#FDA4AF] p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold text-[#9F1239]">{t('totalEligible')}</p>
+            <p className="mt-1 text-2xl font-bold text-[#4C0519] tabular-nums">{summary.totalEligibleGuests}</p>
+            <p className="text-[11px] font-medium text-[#881337] tabular-nums">{t('entriesCount', { n: summary.totalRecords })}</p>
           </div>
           <div className="rounded-xl bg-gradient-to-br from-[#E0F2FE] to-[#BAE6FD]/65 border border-[#38BDF8] p-3.5 shadow-xs">
             <p className="text-[11px] font-semibold text-[#0369A1]">{t('roomGuests')}</p>
@@ -335,29 +335,29 @@ export function EligibleGuestsReportPanel({
       )}
 
       {/* Table Preview */}
-      <div className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden">
-        <div className="px-5 py-3 border-b border-[#D6E4E2] bg-gradient-to-r from-[#F0F9FF] to-[#ECFDF5] flex items-center justify-between">
-          <h4 className="text-sm font-bold text-[#0F172A]">
+      <div className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm overflow-hidden">
+        <div className="px-5 py-3 border-b border-[#E8CFD2] bg-gradient-to-r from-[#FFF1F2] via-[#FFFFFF] to-[#FDF6EC] flex items-center justify-between">
+          <h4 className="text-sm font-bold text-[#1C1917]">
             {t('eligibleListHeading', {
               meal: mealFilter === 'ALL' ? t('allMeals') : shiftLabel(mealFilter),
               d: formatDdMmYy(dateFilter),
             })}
           </h4>
-          <span className="text-xs font-semibold text-[#0F766E] tabular-nums">
+          <span className="text-xs font-semibold text-[#9F1239] tabular-nums">
             {t('rowsCount', { n: data?.rows.length ?? 0 })}
           </span>
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-sm text-[#64748B]">{t('loadingEligible')}</div>
+          <div className="p-8 text-center text-sm text-[#78716C]">{t('loadingEligible')}</div>
         ) : !data || data.rows.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#64748B]">
+          <div className="p-10 text-center text-sm text-[#78716C]">
             {t('noEligibleRows')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
+              <thead className="bg-gradient-to-r from-[#881337] via-[#A31D2B] to-[#7F1D1D] text-white">
                 <tr>
                   <th className="py-2.5 px-4 font-semibold text-start">{t('hotel')}</th>
                   <th className="py-2.5 px-4 font-semibold text-start">{t('roomPassCol')}</th>
@@ -370,7 +370,7 @@ export function EligibleGuestsReportPanel({
                   <th className="py-2.5 px-4 font-semibold text-start">{t('barcodesCol')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6F4F1]">
+              <tbody className="divide-y divide-[#F5E6E8]">
                 {data.rows.map((r) => {
                   const isIndoRow = r.buffetType === BuffetType.INDONESIAN;
                   return (
@@ -385,12 +385,12 @@ export function EligibleGuestsReportPanel({
                     <td className="py-2.5 px-4 text-[#334155] whitespace-nowrap">
                       {hotelShortName(r.hotelId)}
                     </td>
-                    <td className="py-2.5 px-4 font-bold text-[#0F172A] whitespace-nowrap">{r.label}</td>
+                    <td className="py-2.5 px-4 font-bold text-[#1C1917] whitespace-nowrap">{r.label}</td>
                     <td className={`py-2.5 px-4 font-semibold whitespace-nowrap ${isIndoRow ? 'text-[#047857]' : 'text-[#1D4ED8]'}`}>
                       {buffetLabel(r.buffetType)}
                     </td>
-                    <td className="py-2.5 px-4 text-[#0F172A] font-medium whitespace-nowrap">{nationalityLabel(r.nationality)}</td>
-                    <td className="py-2.5 px-4 text-end font-bold tabular-nums text-[#0F766E]">{r.paxCount}</td>
+                    <td className="py-2.5 px-4 text-[#1C1917] font-medium whitespace-nowrap">{nationalityLabel(r.nationality)}</td>
+                    <td className="py-2.5 px-4 text-end font-bold tabular-nums text-[#9F1239]">{r.paxCount}</td>
                     <td className="py-2.5 px-4 font-mono text-[11px] tabular-nums text-[#475569] whitespace-nowrap" dir="ltr">
                       {formatDdMmYy(r.checkInDate)}
                     </td>

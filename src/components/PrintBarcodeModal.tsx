@@ -196,7 +196,7 @@ export function PrintBarcodeModal({ items, onClose, onPrinted, heading }: PrintB
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={trackPrinted}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#065F46] px-4 py-2 text-xs font-medium text-white hover:bg-[#047857] transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#9F1239] to-[#B91C1C] px-4 py-2 text-xs font-semibold text-white hover:from-[#881337] hover:to-[#991B1B] shadow-xs transition-all whitespace-nowrap"
                 >
                   <Printer className="w-4 h-4" />
                   {labelBtnText}
@@ -214,7 +214,7 @@ export function PrintBarcodeModal({ items, onClose, onPrinted, heading }: PrintB
                       setPrepareError('Unable to open printer dialog.');
                     }
                   }}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#065F46] px-4 py-2 text-xs font-medium text-white hover:bg-[#047857] disabled:opacity-60 transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#9F1239] to-[#B91C1C] px-4 py-2 text-xs font-semibold text-white hover:from-[#881337] hover:to-[#991B1B] shadow-xs disabled:opacity-60 transition-all whitespace-nowrap"
                 >
                   <Printer className="w-4 h-4" />
                   {preparing ? t('preparingPrint') : labelBtnText}

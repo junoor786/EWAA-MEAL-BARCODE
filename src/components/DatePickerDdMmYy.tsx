@@ -54,15 +54,15 @@ export function DatePickerDdMmYy({
   return (
     <div
       dir="ltr"
-      className={`relative flex items-center justify-between gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-[#182923]/20 focus-within:border-[#182923] transition-colors ${
-        disabled ? 'opacity-60 bg-stone-50 cursor-not-allowed' : 'cursor-pointer hover:border-stone-400'
+      className={`relative flex items-center justify-between gap-2 rounded-lg border border-[#E8CFD2] bg-white px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-[#9F1239]/25 focus-within:border-[#9F1239] transition-colors ${
+        disabled ? 'opacity-60 bg-[#FAF7F7] cursor-not-allowed' : 'cursor-pointer hover:border-[#FDA4AF]'
       } ${className}`}
       onClick={openPicker}
     >
-      <span className={`font-mono font-medium tracking-wider select-none tabular-nums ${display ? 'text-[#182923]' : 'text-stone-400'}`}>
+      <span className={`font-mono font-medium tracking-wider select-none tabular-nums ${display ? 'text-[#1F1215]' : 'text-stone-400'}`}>
         {display || placeholder}
       </span>
-      <Calendar className="w-4 h-4 text-stone-400 shrink-0 pointer-events-none" />
+      <Calendar className="w-4 h-4 text-[#9F1239]/60 shrink-0 pointer-events-none" />
       <input
         ref={inputRef}
         id={id}

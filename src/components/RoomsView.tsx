@@ -426,14 +426,14 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
   return (
     <div className="space-y-5">
       {/* Real Uploaded Hotel Photo Banner */}
-      <div className="relative h-40 rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#0F241D]">
+      <div className="relative h-44 rounded-2xl overflow-hidden border border-[#E8CFD2] bg-[#3B0A12] shadow-md">
         <img
           src={hotelCfg.imagePath}
           alt={hotelName(selectedHotel)}
           referrerPolicy="no-referrer"
           className="h-full w-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/85 via-[#0F172A]/35 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#3B0A12]/90 via-[#5C0E1B]/35 to-transparent" />
         <div className="absolute bottom-4 start-5 end-5 flex flex-wrap items-end justify-between gap-3 text-white">
           <div>
             <h2 className="text-xl font-semibold tracking-tight">{hotelName(selectedHotel)}</h2>
@@ -459,9 +459,9 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                       setSelectedHotel(hid);
                       setActivityRoomFilter('');
                     }}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                       selectedHotel === hid
-                        ? 'bg-white text-[#0F172A]'
+                        ? 'bg-white text-[#881337] shadow-sm'
                         : 'text-white/90 hover:bg-white/15'
                     }`}
                   >
@@ -495,18 +495,18 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
       )}
 
       {/* Section Submenu Tabs (All Floors / Table List / Activity Review) & Filters */}
-      <div className="rounded-xl bg-white border border-[#BBDAD8] shadow-xs p-4 space-y-3">
+      <div className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div role="tablist" aria-label={t('navRooms')} className="inline-flex items-center gap-1 rounded-lg bg-[#E6F4F1] p-1">
+          <div role="tablist" aria-label={t('navRooms')} className="inline-flex items-center gap-1 rounded-xl bg-[#FDF2F3] border border-[#F3D5D8] p-1">
             <button
               type="button"
               role="tab"
               aria-selected={viewMode === 'floors'}
               onClick={() => setViewMode('floors')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
                 viewMode === 'floors'
-                  ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
-                  : 'text-[#0F5257] hover:bg-white/60'
+                  ? 'bg-gradient-to-r from-[#9F1239] to-[#B91C1C] text-white shadow-xs'
+                  : 'text-[#7F1426] hover:bg-white/80'
               }`}
             >
               <Grid3X3 className="w-3.5 h-3.5" />
@@ -517,10 +517,10 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
               role="tab"
               aria-selected={viewMode === 'table'}
               onClick={() => setViewMode('table')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
                 viewMode === 'table'
-                  ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
-                  : 'text-[#0F5257] hover:bg-white/60'
+                  ? 'bg-gradient-to-r from-[#9F1239] to-[#B91C1C] text-white shadow-xs'
+                  : 'text-[#7F1426] hover:bg-white/80'
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -531,10 +531,10 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
               role="tab"
               aria-selected={viewMode === 'activity'}
               onClick={() => setViewMode('activity')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
                 viewMode === 'activity'
-                  ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
-                  : 'text-[#0F5257] hover:bg-white/60'
+                  ? 'bg-gradient-to-r from-[#9F1239] to-[#B91C1C] text-white shadow-xs'
+                  : 'text-[#7F1426] hover:bg-white/80'
               }`}
             >
               <History className="w-3.5 h-3.5" />
@@ -542,25 +542,25 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
             </button>
           </div>
 
-          <p className="text-xs font-medium text-[#0F766E] tabular-nums">
+          <p className="text-xs font-semibold text-[#9F1239] tabular-nums">
             {selectedHotel === HotelId.ROYAL_MAJESTIC ? t('rowsPerFloorRM') : t('rowsPerFloorAM')}
           </p>
         </div>
 
         {viewMode !== 'activity' && (
-          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#E6F4F1]">
+          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#F5E6E8]">
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-4 h-4 text-[#0F766E] absolute start-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#9F1239] absolute start-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('roomSearchPlaceholder')}
-                className="w-full rounded-lg border border-[#BBDAD8] bg-[#F4FBFB] ps-9 pe-3 py-2 text-xs text-[#0F172A] focus:border-[#0F766E] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#E8CFD2] bg-[#FFF8F8] ps-9 pe-3 py-2 text-xs text-[#1C1917] focus:border-[#A31D2B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A31D2B]/15"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#E6F4F1] p-1" role="group" aria-label={t('allRoomStatuses')}>
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#FDF2F3] border border-[#F3D5D8] p-1" role="group" aria-label={t('allRoomStatuses')}>
               {(
                 [
                   { id: 'ALL', label: t('all') },
@@ -574,8 +574,8 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                   onClick={() => setStatusFilter(opt.id)}
                   className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
                     statusFilter === opt.id
-                      ? 'bg-[#0F766E] text-white shadow-xs'
-                      : 'text-[#0F5257] hover:bg-white/60'
+                      ? 'bg-[#9F1239] text-white shadow-xs'
+                      : 'text-[#7F1426] hover:bg-white/80'
                   }`}
                 >
                   {opt.label}
@@ -583,7 +583,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#E6F4F1] p-1" role="group" aria-label={t('allBuffetTypes')}>
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#FDF2F3] border border-[#F3D5D8] p-1" role="group" aria-label={t('allBuffetTypes')}>
               {(
                 [
                   { id: 'ALL', label: t('allBuffets') },
@@ -601,8 +601,8 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                         ? 'bg-[#059669] text-white shadow-xs'
                         : opt.id === BuffetType.ARABIC
                         ? 'bg-[#2563EB] text-white shadow-xs'
-                        : 'bg-[#0F766E] text-white shadow-xs'
-                      : 'text-[#0F5257] hover:bg-white/60'
+                        : 'bg-[#9F1239] text-white shadow-xs'
+                      : 'text-[#7F1426] hover:bg-white/80'
                   }`}
                 >
                   {opt.label}
@@ -629,7 +629,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
       ) : viewMode === 'floors' ? (
         <div className="space-y-4" data-testid="all-floors-list">
           {/* Compact Color Legend */}
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-white/85 border border-[#BBDAD8] px-4 py-2.5 text-xs text-[#0F172A]">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-white/95 border border-[#E8CFD2] px-4 py-2.5 text-xs text-[#1C1917] shadow-xs">
             <span className="inline-flex items-center gap-2 font-semibold text-[#065F46]">
               <span className="w-3.5 h-3.5 rounded-sm bg-gradient-to-br from-[#D1FAE5] to-[#6EE7B7] border border-[#10B981]" />
               {t('indonesianBuffet')}
@@ -652,19 +652,19 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
             <section
               key={section.floor}
               data-testid={`floor-section-${section.floor}`}
-              className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden"
+              className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm overflow-hidden"
             >
-              <div className="px-4 py-2.5 bg-gradient-to-r from-[#0F766E] via-[#0E7490] to-[#0369A1] text-white flex flex-wrap items-center justify-between gap-2">
+              <div className="px-4 py-2.5 bg-gradient-to-r from-[#881337] via-[#A31D2B] to-[#7F1D1D] text-white flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <h3 className="text-sm font-bold text-white">{t('floorN', { n: section.floor })}</h3>
-                  <span className="text-xs text-cyan-100 tabular-nums">
+                  <span className="text-xs text-rose-100 tabular-nums">
                     <span className="font-mono inline-block" dir="ltr">
                       {section.firstRoom}–{section.lastRoom}
                     </span>{' '}
                     ({t('roomsCount', { n: section.totalOnFloor })})
                   </span>
                 </div>
-                <span className="text-xs font-semibold tabular-nums text-emerald-100">
+                <span className="text-xs font-semibold tabular-nums text-amber-100">
                   {t('floorCheckedInEmpty', {
                     ci: section.checkedInOnFloor,
                     empty: section.totalOnFloor - section.checkedInOnFloor,
@@ -672,7 +672,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                 </span>
               </div>
 
-              <div className="p-3 space-y-2 overflow-x-auto bg-gradient-to-b from-[#F4FBFB] to-[#FFFFFF]">
+              <div className="p-3 space-y-2 overflow-x-auto bg-gradient-to-b from-[#FDF5F5] to-[#FFFFFF]">
                 {section.rows.map((rowRooms, rowIdx) => (
                   <div
                     key={rowIdx}
@@ -747,10 +747,10 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
           ))}
         </div>
       ) : (
-        <div className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden">
+        <div className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
+              <thead className="bg-gradient-to-r from-[#881337] via-[#A31D2B] to-[#7F1D1D] text-white">
                 <tr>
                   <th className="py-3 px-4 font-semibold text-start">{t('room')}</th>
                   <th className="py-3 px-4 font-semibold text-start">{t('status')}</th>
@@ -762,7 +762,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                   <th className="py-3 px-4 font-semibold text-end">{t('actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6F4F1]">
+              <tbody className="divide-y divide-[#F5E6E8]">
                 {filteredRooms.map((room, idx) => {
                   const isCi = room.status === RoomStatus.CHECKED_IN;
                   const isOut = isCi && room.checkOutDate === today;
@@ -820,7 +820,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                         <button
                           type="button"
                           onClick={() => openRoomModal(room)}
-                          className="text-xs font-medium text-[#065F46] hover:underline"
+                          className="text-xs font-bold text-[#9F1239] hover:text-[#7F1426] hover:underline"
                         >
                           {room.status === RoomStatus.CHECKED_IN ? t('manageAction') : t('checkInAction')}
                         </button>
@@ -904,7 +904,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                           setPrintRecordIds(activeRoom.printRecordId ? [activeRoom.printRecordId] : []);
                           setPrintItems(roomToStickers(activeRoom));
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#065F46] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#047857]"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#9F1239] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#881337]"
                       >
                         <Printer className="w-3.5 h-3.5" />
                         {t('printLabelsBtn')}
@@ -914,8 +914,8 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {activeRoom.guestBarcodes.map((g) => (
-                      <div key={g.guestNumber} className="rounded border border-[#E2E8F0] bg-white p-2.5 text-center">
-                        <p className="text-[10px] font-semibold text-[#065F46] mb-1">
+                      <div key={g.guestNumber} className="rounded border border-[#E8CFD2] bg-white p-2.5 text-center">
+                        <p className="text-[10px] font-semibold text-[#9F1239] mb-1">
                           {hotelShortName(selectedHotel)} · {t('guestOfTotal', { g: g.guestNumber, t: activeRoom.paxCount })} ·{' '}
                           {getGuestAllowedShifts(g, activeRoom.allowedShifts)
                             .map((s) => shiftLabel(s))
@@ -950,8 +950,8 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                           onClick={() => setPaxCount(n)}
                           className={`rounded-lg border py-2 text-sm font-semibold tabular-nums transition-colors ${
                             paxCount === n
-                              ? 'border-[#065F46] bg-[#065F46] text-white'
-                              : 'border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F8FAFC]'
+                              ? 'border-[#9F1239] bg-[#9F1239] text-white'
+                              : 'border-[#E8CFD2] bg-white text-[#334155] hover:bg-[#FFF1F2]'
                           }`}
                         >
                           {n}
@@ -1005,8 +1005,8 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                           }}
                           className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                             nationality === nat
-                              ? 'border-[#065F46] bg-[#065F46] text-white'
-                              : 'border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F8FAFC]'
+                              ? 'border-[#9F1239] bg-[#9F1239] text-white'
+                              : 'border-[#E8CFD2] bg-white text-[#334155] hover:bg-[#FFF1F2]'
                           }`}
                         >
                           {nationalityLabel(nat)}
@@ -1027,7 +1027,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                           value={customNationality}
                           onChange={(e) => setCustomNationality(e.target.value)}
                           placeholder={t('customNationalityPlaceholder')}
-                          className="w-full rounded-lg border border-[#065F46]/60 bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#065F46] focus:outline-none focus:ring-2 focus:ring-[#065F46]/15"
+                          className="w-full rounded-lg border border-[#A31D2B]/60 bg-white px-3 py-2 text-sm text-[#1C1917] placeholder:text-[#94A3B8] focus:border-[#A31D2B] focus:outline-none focus:ring-2 focus:ring-[#A31D2B]/15"
                         />
                       </div>
                     )}
@@ -1072,7 +1072,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                       <span className="text-xs font-medium text-[#334155]">
                         {t('mealEligibleShifts')}
                       </span>
-                      <label className="inline-flex items-center gap-2 text-xs font-medium text-[#065F46] cursor-pointer select-none">
+                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#9F1239] cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={hybridMode}
@@ -1087,7 +1087,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                               setGuestMeals(Array.from({ length: MAX_GUESTS_PER_ROOM }, () => [...allowedShifts]));
                             }
                           }}
-                          className="rounded border-[#CBD5E1] text-[#065F46]"
+                          className="rounded border-[#E8CFD2] text-[#9F1239]"
                         />
                         {t('hybridModeLabel')}
                       </label>
@@ -1102,10 +1102,10 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                               key={shift}
                               type="button"
                               onClick={() => toggleShift(shift)}
-                              className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                              className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                                 checked
-                                  ? 'border-[#065F46] bg-[#ECFDF5] text-[#065F46]'
-                                  : 'border-[#CBD5E1] bg-white text-[#475569]'
+                                  ? 'border-[#9F1239] bg-[#FFF1F2] text-[#9F1239]'
+                                  : 'border-[#E8CFD2] bg-white text-[#57534E]'
                               }`}
                             >
                               {shiftLabel(shift)}
@@ -1114,8 +1114,8 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                         })}
                       </div>
                     ) : (
-                      <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-2">
-                        <p className="text-[11px] text-[#64748B]">{t('hybridModeHint')}</p>
+                      <div className="rounded-lg border border-[#E8CFD2] bg-[#FDF8F8] p-3 space-y-2">
+                        <p className="text-[11px] text-[#78716C]">{t('hybridModeHint')}</p>
                         {Array.from({ length: paxCount }, (_, idx) => {
                           const gNum = idx + 1;
                           const gShifts = guestMeals[idx] ?? [...allowedShifts];
@@ -1129,12 +1129,12 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                           return (
                             <div
                               key={gNum}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E2E8F0] bg-white px-3 py-2"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E8CFD2] bg-white px-3 py-2"
                             >
                               <div className="min-w-0">
-                                <p className="text-xs font-semibold text-[#0F172A]">{t('guestLabelN', { n: gNum })}</p>
+                                <p className="text-xs font-semibold text-[#1C1917]">{t('guestLabelN', { n: gNum })}</p>
                                 {gSerial && (
-                                  <p className="font-mono text-[10px] text-[#64748B]" dir="ltr">{gSerial}</p>
+                                  <p className="font-mono text-[10px] text-[#78716C]" dir="ltr">{gSerial}</p>
                                 )}
                               </div>
                               <div className="flex items-center gap-1.5">
@@ -1146,10 +1146,10 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                                       type="button"
                                       data-testid={`guest-${gNum}-shift-${shift}`}
                                       onClick={() => toggleGuestShift(idx, shift)}
-                                      className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                                      className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                                         active
-                                          ? 'border-[#065F46] bg-[#ECFDF5] text-[#065F46]'
-                                          : 'border-[#CBD5E1] bg-white text-[#475569] hover:border-[#94A3B8]'
+                                          ? 'border-[#9F1239] bg-[#FFF1F2] text-[#9F1239]'
+                                          : 'border-[#E8CFD2] bg-white text-[#57534E] hover:border-[#FDA4AF]'
                                       }`}
                                     >
                                       {shiftLabel(shift)}
@@ -1201,7 +1201,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#065F46] px-4 py-2 text-xs font-medium text-white hover:bg-[#047857] disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#9F1239] to-[#B91C1C] px-4 py-2 text-xs font-semibold text-white hover:from-[#881337] hover:to-[#991B1B] shadow-xs disabled:opacity-60"
                   >
                     <UserCheck className="w-3.5 h-3.5" />
                     {saving
@@ -1283,21 +1283,21 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                     <button
                       type="button"
                       onClick={() => setCopySelectedTargets(new Set())}
-                      className="text-[11px] font-medium text-[#065F46] hover:underline"
+                      className="text-[11px] font-semibold text-[#9F1239] hover:underline"
                     >
                       {t('clearCount', { n: copySelectedTargets.size })}
                     </button>
                   )}
                 </div>
-                <div className="max-h-72 overflow-y-auto p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] space-y-3">
+                <div className="max-h-72 overflow-y-auto p-3 rounded-lg border border-[#E8CFD2] bg-[#FDF8F8] space-y-3">
                   {vacantRoomsByFloor.length === 0 ? (
-                    <p className="text-xs text-[#64748B] text-center py-4">
+                    <p className="text-xs text-[#78716C] text-center py-4">
                       {t('allRoomsOccupied')}
                     </p>
                   ) : (
                     vacantRoomsByFloor.map((group) => (
                       <div key={group.floor} className="space-y-1.5" data-testid={`copy-floor-${group.floor}`}>
-                        <p className="text-[11px] font-semibold text-[#475569]">
+                        <p className="text-[11px] font-semibold text-[#881337]">
                           {t('floorEmptyCount', { floor: group.floor, n: group.rooms.length })}
                         </p>
                         <div className="grid grid-cols-5 sm:grid-cols-9 gap-1.5">
@@ -1312,8 +1312,8 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                                 onClick={() => toggleCopyRoom(r.roomNumber)}
                                 className={`rounded-md border px-2 py-1.5 font-mono text-xs font-medium tabular-nums transition-colors ${
                                   selected
-                                    ? 'border-[#065F46] bg-[#065F46] text-white'
-                                    : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#065F46]'
+                                    ? 'border-[#9F1239] bg-[#9F1239] text-white'
+                                    : 'border-[#E8CFD2] bg-white text-[#1C1917] hover:border-[#A31D2B]'
                                 }`}
                               >
                                 {r.roomNumber}
@@ -1327,18 +1327,18 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E8CFD2]">
                 <button
                   type="button"
                   onClick={() => setCopySource(null)}
-                  className="rounded-lg border border-[#CBD5E1] px-4 py-2 text-xs font-medium text-[#334155]"
+                  className="rounded-lg border border-[#E8CFD2] px-4 py-2 text-xs font-medium text-[#57534E] hover:bg-[#FFF1F2]"
                 >
                   {t('cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={copySaving}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#065F46] px-4 py-2 text-xs font-medium text-white hover:bg-[#047857] disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#9F1239] to-[#B91C1C] px-4 py-2 text-xs font-semibold text-white hover:from-[#881337] hover:to-[#991B1B] shadow-xs disabled:opacity-60"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   {copySaving ? t('copying') : t('copyConfirmBtn')}

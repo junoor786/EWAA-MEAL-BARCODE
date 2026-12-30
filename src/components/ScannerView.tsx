@@ -126,11 +126,11 @@ export function ScannerView({ user, initialHotelId, clockMs }: ScannerViewProps)
   return (
     <div className="space-y-6">
       {/* Scanner Input Card */}
-      <section className="rounded-xl bg-white border border-[#E2E8F0] p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+      <section className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F5E6E8] pb-4">
           <div>
-            <h2 className="text-base font-semibold text-[#0F172A]">{t('scannerConsoleTitle')}</h2>
-            <p className="text-xs text-[#64748B] mt-0.5 tabular-nums">
+            <h2 className="text-base font-semibold text-[#1C1917]">{t('scannerConsoleTitle')}</h2>
+            <p className="text-xs text-[#78716C] mt-0.5 tabular-nums">
               {t('scannerLiveStatus', {
                 shift: liveShift ? shiftLabel(liveShift) : t('betweenShifts'),
                 date: formatDdMmYy(today),
@@ -140,12 +140,12 @@ export function ScannerView({ user, initialHotelId, clockMs }: ScannerViewProps)
 
           <div className="flex flex-wrap items-center gap-2">
             {allowedHotels.length > 1 && (
-              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('restaurantHotel')}>
+              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#FDF2F3] border border-[#F3D5D8] p-1" role="group" aria-label={t('restaurantHotel')}>
                 <button
                   type="button"
                   onClick={() => setSelectedHotel('ALL')}
                   className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                    selectedHotel === 'ALL' ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                    selectedHotel === 'ALL' ? 'bg-[#9F1239] text-white' : 'text-[#7F1426] hover:bg-white/80'
                   }`}
                 >
                   {t('allHotels')}
@@ -156,7 +156,7 @@ export function ScannerView({ user, initialHotelId, clockMs }: ScannerViewProps)
                     type="button"
                     onClick={() => setSelectedHotel(hid)}
                     className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                      selectedHotel === hid ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                      selectedHotel === hid ? 'bg-[#9F1239] text-white' : 'text-[#7F1426] hover:bg-white/80'
                     }`}
                   >
                     {hotelShortName(hid)}
@@ -165,12 +165,12 @@ export function ScannerView({ user, initialHotelId, clockMs }: ScannerViewProps)
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('shift')}>
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#FDF2F3] border border-[#F3D5D8] p-1" role="group" aria-label={t('shift')}>
               <button
                 type="button"
                 onClick={() => setSelectedShift('AUTO')}
                 className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                  selectedShift === 'AUTO' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+                  selectedShift === 'AUTO' ? 'bg-white text-[#881337] shadow-xs font-semibold' : 'text-[#7F1426] hover:bg-white/80'
                 }`}
               >
                 {t('autoShift', { shift: liveShift ? shiftLabel(liveShift) : t('offShift') })}
@@ -181,7 +181,7 @@ export function ScannerView({ user, initialHotelId, clockMs }: ScannerViewProps)
                   type="button"
                   onClick={() => setSelectedShift(s.id)}
                   className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                    selectedShift === s.id ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                    selectedShift === s.id ? 'bg-[#9F1239] text-white' : 'text-[#7F1426] hover:bg-white/80'
                   }`}
                 >
                   {shiftLabel(s.id)}
@@ -197,7 +197,7 @@ export function ScannerView({ user, initialHotelId, clockMs }: ScannerViewProps)
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
-              <ScanLine className="w-4 h-4 text-[#065F46] absolute start-3.5 top-1/2 -translate-y-1/2" />
+              <ScanLine className="w-4 h-4 text-[#9F1239] absolute start-3.5 top-1/2 -translate-y-1/2" />
               <input
                 ref={inputRef}
                 id="scanner-input"
@@ -208,13 +208,13 @@ export function ScannerView({ user, initialHotelId, clockMs }: ScannerViewProps)
                 value={barcodeInput}
                 onChange={(e) => setBarcodeInput(e.target.value)}
                 placeholder="101-1-301226"
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white ps-10 pe-4 py-3 font-mono text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#065F46] focus:outline-none focus:ring-2 focus:ring-[#065F46]/20"
+                className="w-full rounded-lg border border-[#E8CFD2] bg-white ps-10 pe-4 py-3 font-mono text-sm text-[#1C1917] placeholder:text-[#94A3B8] focus:border-[#A31D2B] focus:outline-none focus:ring-2 focus:ring-[#A31D2B]/20"
               />
             </div>
             <button
               type="submit"
               disabled={verifying || !barcodeInput.trim()}
-              className="rounded-lg bg-[#065F46] px-6 py-3 text-sm font-medium text-white hover:bg-[#047857] disabled:opacity-50 whitespace-nowrap"
+              className="rounded-lg bg-gradient-to-r from-[#9F1239] to-[#B91C1C] px-6 py-3 text-sm font-semibold text-white hover:from-[#881337] hover:to-[#991B1B] shadow-xs disabled:opacity-50 whitespace-nowrap"
             >
               {verifying ? t('checking') : t('validatePass')}
             </button>
@@ -297,43 +297,43 @@ export function ScannerView({ user, initialHotelId, clockMs }: ScannerViewProps)
 
       {/* Live Shift Counters */}
       <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
-          <p className="text-xs text-[#64748B]">{t('servedGuests')}</p>
-          <p className="mt-1 text-2xl font-semibold text-[#065F46] tabular-nums">{summary.served}</p>
+        <div className="rounded-xl bg-gradient-to-br from-[#D1FAE5] to-[#A7F3D0]/60 border border-[#34D399] p-4 shadow-xs">
+          <p className="text-xs font-semibold text-[#065F46]">{t('servedGuests')}</p>
+          <p className="mt-1 text-2xl font-bold text-[#064E3B] tabular-nums">{summary.served}</p>
         </div>
-        <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
-          <p className="text-xs text-[#64748B]">{t('eligibleGuests')}</p>
-          <p className="mt-1 text-2xl font-semibold text-[#0F172A] tabular-nums">{summary.eligible}</p>
+        <div className="rounded-xl bg-gradient-to-br from-[#FFE4E6] via-[#FFF1F2] to-[#FCE7F3]/70 border border-[#FDA4AF] p-4 shadow-xs">
+          <p className="text-xs font-semibold text-[#9F1239]">{t('eligibleGuests')}</p>
+          <p className="mt-1 text-2xl font-bold text-[#4C0519] tabular-nums">{summary.eligible}</p>
         </div>
-        <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
-          <p className="text-xs text-[#64748B]">{t('duplicateRejected')}</p>
-          <p className="mt-1 text-2xl font-semibold text-[#92400E] tabular-nums">{summary.duplicate}</p>
+        <div className="rounded-xl bg-gradient-to-br from-[#FEF3C7] to-[#FDE68A]/70 border border-[#F59E0B] p-4 shadow-xs">
+          <p className="text-xs font-semibold text-[#92400E]">{t('duplicateRejected')}</p>
+          <p className="mt-1 text-2xl font-bold text-[#78350F] tabular-nums">{summary.duplicate}</p>
         </div>
-        <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
-          <p className="text-xs text-[#64748B]">{t('illegalDenied')}</p>
-          <p className="mt-1 text-2xl font-semibold text-[#DC2626] tabular-nums">{summary.rejected}</p>
+        <div className="rounded-xl bg-gradient-to-br from-[#FEF2F2] to-[#FECACA]/70 border border-[#F87171] p-4 shadow-xs">
+          <p className="text-xs font-semibold text-[#991B1B]">{t('illegalDenied')}</p>
+          <p className="mt-1 text-2xl font-bold text-[#B91C1C] tabular-nums">{summary.rejected}</p>
         </div>
       </section>
 
       {/* Today's All Entries Table */}
-      <section className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-[#0F172A]">
+      <section className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E8CFD2] bg-gradient-to-r from-[#FFF1F2] via-[#FFFFFF] to-[#FDF6EC] flex items-center justify-between">
+          <h3 className="text-sm font-bold text-[#1C1917]">
             {t('todaysAllEntries', { d: formatDdMmYy(today) })}
           </h3>
-          <span className="text-xs text-[#64748B] tabular-nums">
+          <span className="text-xs font-semibold text-[#9F1239] tabular-nums">
             {t('totalEntriesCount', { n: todayEntries.length })}
           </span>
         </div>
 
         {todayEntries.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#64748B]">
+          <div className="p-10 text-center text-sm text-[#78716C]">
             {t('noScansYet')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
+              <thead className="bg-gradient-to-r from-[#881337] via-[#A31D2B] to-[#7F1D1D] text-white">
                 <tr>
                   <th className="py-3 px-4 font-semibold text-start">{t('timeGmt3')}</th>
                   <th className="py-3 px-4 font-semibold text-start">{t('hotel')}</th>
@@ -345,7 +345,7 @@ export function ScannerView({ user, initialHotelId, clockMs }: ScannerViewProps)
                   <th className="py-3 px-4 font-semibold text-end">{t('scannedBy')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6F4F1]">
+              <tbody className="divide-y divide-[#F5E6E8]">
                 {todayEntries.map((entry) => (
                   <tr
                     key={entry.id}

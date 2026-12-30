@@ -36,6 +36,7 @@ export function LoginView({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [lobbyImageFailed, setLobbyImageFailed] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
 
   const activeShift = getActiveShift(clockMs);
 
@@ -89,9 +90,9 @@ export function LoginView({
   };
 
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-gradient-to-br from-[#E8F5F3] via-[#EEF4FC] to-[#FDF5EA]">
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-gradient-to-br from-[#FCEEEE] via-[#FAF7F7] to-[#FBF4EB]">
       {/* Architectural Hero Panel */}
-      <div className="relative hidden lg:flex lg:col-span-7 flex-col justify-between overflow-hidden bg-[#0F241D]">
+      <div className="relative hidden lg:flex lg:col-span-7 flex-col justify-between overflow-hidden bg-[#3B0A12]">
         {!lobbyImageFailed ? (
           <img
             src="/assets/aistudio/Restaurant_217aeecd.jpg"
@@ -101,13 +102,25 @@ export function LoginView({
             className="absolute inset-0 h-full w-full object-cover"
           />
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-[#064E3B] via-[#0F241D] to-[#0F172A]" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#7F1426] via-[#4A0B16] to-[#1C1917]" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1713]/90 via-[#0B1713]/45 to-[#0B1713]/30" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#3B0A12]/92 via-[#5C0E1B]/45 to-[#2A0A10]/35" />
 
         <div className="relative z-10 p-10 flex items-center justify-between text-white">
-          <span className="text-lg font-semibold tracking-tight">{t('brandHospitality')}</span>
-          <span dir="ltr" className="font-mono text-xs text-white/85 tabular-nums">
+          <div className="rounded-xl bg-white px-4 py-2 shadow-md">
+            {!logoFailed ? (
+              <img
+                src="/assets/aistudio/logo_ea4102d1.jpg"
+                alt="EWAA Hotels"
+                referrerPolicy="no-referrer"
+                onError={() => setLogoFailed(true)}
+                className="h-12 w-auto object-contain"
+              />
+            ) : (
+              <span className="text-lg font-bold tracking-tight text-[#A31D2B]">{t('brandHospitality')}</span>
+            )}
+          </div>
+          <span dir="ltr" className="font-mono text-xs text-white/90 tabular-nums bg-black/25 backdrop-blur-xs px-3 py-1.5 rounded-lg border border-white/15">
             {formatGmt3FullClock(clockMs)}
           </span>
         </div>
@@ -141,12 +154,22 @@ export function LoginView({
       </div>
 
       {/* Sign-in Form Panel */}
-      <div className="lg:col-span-5 flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-16 bg-white relative">
+      <div className="lg:col-span-5 flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-16 bg-white relative border-s border-[#E8CFD2]">
         <div className="w-full max-w-sm mx-auto">
           <div className="flex items-center justify-between gap-3 mb-8">
             <div className="lg:hidden">
-              <p className="text-base font-semibold text-[#0F172A]">{t('brandHospitality')}</p>
-              <p dir="ltr" className="mt-0.5 font-mono text-[11px] text-[#64748B] tabular-nums">
+              {!logoFailed ? (
+                <img
+                  src="/assets/aistudio/logo_ea4102d1.jpg"
+                  alt="EWAA Hotels"
+                  referrerPolicy="no-referrer"
+                  onError={() => setLogoFailed(true)}
+                  className="h-11 w-auto object-contain"
+                />
+              ) : (
+                <p className="text-base font-bold text-[#A31D2B]">{t('brandHospitality')}</p>
+              )}
+              <p dir="ltr" className="mt-1 font-mono text-[11px] text-[#78716C] tabular-nums">
                 {formatGmt3FullClock(clockMs)}
               </p>
             </div>
@@ -198,7 +221,7 @@ export function LoginView({
                 type="button"
                 disabled={firebaseBusy}
                 onClick={onConnectFirebase}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#065F46] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#047857] disabled:opacity-60 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#9F1239] to-[#B91C1C] px-4 py-2.5 text-sm font-semibold text-white hover:from-[#881337] hover:to-[#991B1B] shadow-xs disabled:opacity-60 transition-all"
               >
                 <Lock className="w-4 h-4" />
                 {firebaseBusy ? t('connectingFirebase') : t('connectFirebaseBtn')}
@@ -207,7 +230,7 @@ export function LoginView({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-[#CBD5E1] px-4 py-2 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-[#E8CFD2] px-4 py-2 text-xs font-medium text-[#881337] hover:bg-[#FFF1F2] transition-colors"
                 >
                   {t('retryConnection')}
                 </button>
@@ -218,7 +241,7 @@ export function LoginView({
               <button
                 type="button"
                 onClick={onRetry}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#065F46] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#047857] transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#9F1239] to-[#B91C1C] px-4 py-2.5 text-sm font-semibold text-white hover:from-[#881337] hover:to-[#991B1B] shadow-xs transition-all"
               >
                 {t('retryConnection')}
               </button>
@@ -237,7 +260,7 @@ export function LoginView({
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder={t('enterUsername')}
-                  className="mt-1.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#065F46] focus:outline-none focus:ring-2 focus:ring-[#065F46]/15"
+                  className="mt-1.5 w-full rounded-lg border border-[#E2D2D4] bg-white px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#94A3B8] focus:border-[#A31D2B] focus:outline-none focus:ring-2 focus:ring-[#A31D2B]/15"
                 />
               </div>
 
@@ -252,14 +275,14 @@ export function LoginView({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t('enterPassword')}
-                  className="mt-1.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#065F46] focus:outline-none focus:ring-2 focus:ring-[#065F46]/15"
+                  className="mt-1.5 w-full rounded-lg border border-[#E2D2D4] bg-white px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#94A3B8] focus:border-[#A31D2B] focus:outline-none focus:ring-2 focus:ring-[#A31D2B]/15"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#065F46] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#047857] disabled:opacity-60 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#9F1239] to-[#B91C1C] px-4 py-2.5 text-sm font-semibold text-white hover:from-[#881337] hover:to-[#991B1B] shadow-xs disabled:opacity-60 transition-all"
               >
                 <LogIn className="w-4 h-4" />
                 {submitting ? t('signingIn') : t('signIn')}
@@ -280,9 +303,9 @@ export function LoginView({
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder={t('enterUsername')}
                   dir="ltr"
-                  className="mt-1.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm font-mono text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#065F46] focus:outline-none focus:ring-2 focus:ring-[#065F46]/15"
+                  className="mt-1.5 w-full rounded-lg border border-[#E2D2D4] bg-white px-3.5 py-2.5 text-sm font-mono text-[#1C1917] placeholder:text-[#94A3B8] focus:border-[#A31D2B] focus:outline-none focus:ring-2 focus:ring-[#A31D2B]/15"
                 />
-                <p className="mt-1 text-[11px] text-[#64748B]">{t('usernameRulesHint')}</p>
+                <p className="mt-1 text-[11px] text-[#78716C]">{t('usernameRulesHint')}</p>
               </div>
               <div>
                 <label htmlFor="setup-fullname" className="block text-xs font-medium text-[#334155]">
@@ -294,7 +317,7 @@ export function LoginView({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder={t('fullNamePlaceholder')}
-                  className="mt-1.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#065F46] focus:outline-none focus:ring-2 focus:ring-[#065F46]/15"
+                  className="mt-1.5 w-full rounded-lg border border-[#E2D2D4] bg-white px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#94A3B8] focus:border-[#A31D2B] focus:outline-none focus:ring-2 focus:ring-[#A31D2B]/15"
                 />
               </div>
               <div>
@@ -308,7 +331,7 @@ export function LoginView({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t('minChars')}
-                  className="mt-1.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#065F46] focus:outline-none focus:ring-2 focus:ring-[#065F46]/15"
+                  className="mt-1.5 w-full rounded-lg border border-[#E2D2D4] bg-white px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#94A3B8] focus:border-[#A31D2B] focus:outline-none focus:ring-2 focus:ring-[#A31D2B]/15"
                 />
               </div>
               <div>
@@ -322,13 +345,13 @@ export function LoginView({
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder={t('reenterPassword')}
-                  className="mt-1.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#065F46] focus:outline-none focus:ring-2 focus:ring-[#065F46]/15"
+                  className="mt-1.5 w-full rounded-lg border border-[#E2D2D4] bg-white px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#94A3B8] focus:border-[#A31D2B] focus:outline-none focus:ring-2 focus:ring-[#A31D2B]/15"
                 />
               </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#065F46] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#047857] disabled:opacity-60 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#9F1239] to-[#B91C1C] px-4 py-2.5 text-sm font-semibold text-white hover:from-[#881337] hover:to-[#991B1B] shadow-xs disabled:opacity-60 transition-all"
               >
                 <Lock className="w-4 h-4" />
                 {submitting ? t('creatingAccount') : t('createProtectedAdmin')}

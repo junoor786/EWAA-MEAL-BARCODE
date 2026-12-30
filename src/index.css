@@ -4,23 +4,23 @@
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-canvas: #EDF5F4;
+  --color-canvas: #FBF4F5;
   --color-surface: #FFFFFF;
-  --color-ink: #0F172A;
-  --color-ink-muted: #475569;
-  --color-ink-subtle: #64748B;
-  --color-hairline: #CBE0DF;
+  --color-ink: #1C1917;
+  --color-ink-muted: #57534E;
+  --color-ink-subtle: #78716C;
+  --color-hairline: #E8CFD2;
 
-  --color-brand: #059669;
-  --color-brand-hover: #047857;
-  --color-brand-soft: #D1FAE5;
-  --color-brand-border: #6EE7B7;
+  --color-brand: #A31D2B;
+  --color-brand-hover: #881337;
+  --color-brand-soft: #FFF1F2;
+  --color-brand-border: #FDA4AF;
 }
 
 @layer base {
   html, body {
     font-family: var(--font-sans);
-    background: linear-gradient(135deg, #E8F5F3 0%, #EEF4FC 52%, #FDF5EA 100%);
+    background: linear-gradient(135deg, #FCEEEE 0%, #FAF7F7 48%, #FBF4EB 100%);
     background-attachment: fixed;
     color: var(--color-ink);
     min-height: 100%;

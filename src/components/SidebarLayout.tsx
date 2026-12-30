@@ -47,6 +47,7 @@ export function SidebarLayout({
 }: SidebarLayoutProps) {
   const { t, hotelShortName, shiftLabel, roleLabel } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
 
   const tabTitles: Record<NavTab, string> = {
     overview: t('navOverview'),
@@ -85,23 +86,34 @@ export function SidebarLayout({
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-gradient-to-b from-[#064E3B] via-[#0B5D51] to-[#0C4A6E] text-white shadow-lg">
+    <div className="flex h-full flex-col justify-between bg-gradient-to-b from-[#5C0E1B] via-[#831528] to-[#4A0B16] text-white shadow-xl">
       <div>
-        <div className="flex h-[60px] items-center justify-between px-5 border-b border-white/15">
+        <div className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-white/15">
           <button
             type="button"
             onClick={() => selectTab(user.role === UserRole.SCANNER ? 'scanner' : 'overview')}
-            className="text-start"
+            className="flex-1 flex items-center justify-center rounded-xl bg-white px-3 py-2 shadow-sm hover:shadow-md transition-shadow"
+            aria-label={t('brandShort')}
           >
-            <span className="text-base font-bold tracking-tight text-white whitespace-nowrap">
-              {t('brandShort')}
-            </span>
+            {!logoFailed ? (
+              <img
+                src="/assets/aistudio/logo_ea4102d1.jpg"
+                alt="EWAA Hotels"
+                referrerPolicy="no-referrer"
+                onError={() => setLogoFailed(true)}
+                className="h-10 w-auto max-w-full object-contain"
+              />
+            ) : (
+              <span className="text-base font-bold tracking-tight text-[#A31D2B] whitespace-nowrap">
+                {t('brandShort')}
+              </span>
+            )}
           </button>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
             aria-label={t('closeNav')}
-            className="lg:hidden p-1.5 rounded-md text-white/75 hover:text-white hover:bg-white/10"
+            className="lg:hidden p-1.5 rounded-md text-white/75 hover:text-white hover:bg-white/10 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -118,11 +130,11 @@ export function SidebarLayout({
                 onClick={() => selectTab(item.id)}
                 className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all whitespace-nowrap ${
                   isActive
-                    ? 'bg-white text-[#064E3B] shadow-md font-semibold'
-                    : 'text-white/85 hover:bg-white/12 hover:text-white'
+                    ? 'bg-white text-[#881337] shadow-md font-semibold'
+                    : 'text-white/90 hover:bg-white/12 hover:text-white'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#059669]' : 'text-emerald-200/90'}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#A31D2B]' : 'text-rose-200/90'}`} />
                 <span className="truncate">{item.label}</span>
               </button>
             );
@@ -130,10 +142,10 @@ export function SidebarLayout({
         </nav>
       </div>
 
-      <div className="border-t border-white/15 p-4 space-y-3 bg-black/10">
+      <div className="border-t border-white/15 p-4 space-y-3 bg-black/15">
         <div className="text-xs space-y-0.5">
           <p className="font-semibold text-white truncate">{user.fullName}</p>
-          <p className="text-emerald-100/80 truncate">
+          <p className="text-rose-100/85 truncate">
             {roleLabel(user.role)} · {hotelScopeLabel}
           </p>
         </div>
@@ -165,17 +177,17 @@ export function SidebarLayout({
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="no-print sticky top-0 z-30 h-[60px] bg-white/90 backdrop-blur-md border-b border-[#CBE0DF] px-4 sm:px-6 flex items-center justify-between gap-4 shadow-xs">
+        <header className="no-print sticky top-0 z-30 h-[62px] bg-white/92 backdrop-blur-md border-b border-[#E8CFD2] px-4 sm:px-6 flex items-center justify-between gap-4 shadow-xs">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label={t('openNav')}
-              className="lg:hidden p-2 -ms-2 rounded-lg text-[#0F766E] hover:bg-[#E6F4F1]"
+              className="lg:hidden p-2 -ms-2 rounded-lg text-[#9F1239] hover:bg-[#FFF1F2]"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="text-base font-bold text-[#0F172A] truncate">
+            <h1 className="text-base font-bold text-[#1C1917] truncate">
               {tabTitles[activeTab]}
             </h1>
           </div>
@@ -184,8 +196,8 @@ export function SidebarLayout({
             <span className={`hidden md:inline font-semibold whitespace-nowrap ${activeShift ? 'text-[#047857]' : 'text-[#B45309]'}`}>
               {activeShift ? t('shiftSuffix', { shift: shiftLabel(activeShift) }) : t('betweenShifts')}
             </span>
-            <span className="hidden md:inline text-[#94A3B8]" aria-hidden="true">·</span>
-            <span dir="ltr" className="hidden sm:inline font-mono font-medium text-[#0C4A6E] tabular-nums whitespace-nowrap">
+            <span className="hidden md:inline text-[#D6C3C6]" aria-hidden="true">·</span>
+            <span dir="ltr" className="hidden sm:inline font-mono font-semibold text-[#881337] tabular-nums whitespace-nowrap">
               {formatGmt3FullClock(clockMs)}
             </span>
             <LanguageToggle compact />
@@ -194,12 +206,12 @@ export function SidebarLayout({
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-5">
           {setupMode && activeTab !== 'users' && (
-            <div className="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-xs text-[#065F46]">
+            <div className="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-[#FDA4AF] bg-[#FFF1F2] px-4 py-3 text-xs text-[#881337]">
               <p className="font-medium">{t('setupModeBanner')}</p>
               <button
                 type="button"
                 onClick={() => selectTab('users')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#065F46] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#047857] whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#9F1239] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#881337] whitespace-nowrap shrink-0"
               >
                 <Users className="w-3.5 h-3.5" />
                 {t('goToCreateAdmin')}

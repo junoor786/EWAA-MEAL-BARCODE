@@ -216,12 +216,12 @@ if (closeBtn) {
     cursor: pointer;
   }
   .btn-primary {
-    border-color: #065F46;
-    background: #065F46;
+    border-color: #9F1239;
+    background: #9F1239;
     color: #FFFFFF;
   }
   .btn-primary:hover {
-    background: #047857;
+    background: #881337;
   }
   .btn:hover {
     opacity: 0.94;

@@ -156,7 +156,7 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
           <p className="text-xs text-[#64748B]">{t('reportsSubtitle')}</p>
         </div>
 
-        <div role="tablist" aria-label={t('navReports')} className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#E6F4F1] border border-[#BBDAD8] p-1">
+        <div role="tablist" aria-label={t('navReports')} className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#FDF2F3] border border-[#F3D5D8] p-1">
           <button
             type="button"
             role="tab"
@@ -165,10 +165,10 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
               setDateFilter(today);
               setActiveTab('todayEligible');
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
               activeTab === 'todayEligible'
-                ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
-                : 'text-[#0F5257] hover:bg-white/70'
+                ? 'bg-gradient-to-r from-[#9F1239] to-[#B91C1C] text-white shadow-xs'
+                : 'text-[#7F1426] hover:bg-white/80'
             }`}
           >
             {t('todaysEligibleTab')}
@@ -178,10 +178,10 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
             role="tab"
             aria-selected={activeTab === 'shifts'}
             onClick={() => setActiveTab('shifts')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
               activeTab === 'shifts'
-                ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
-                : 'text-[#0F5257] hover:bg-white/70'
+                ? 'bg-gradient-to-r from-[#9F1239] to-[#B91C1C] text-white shadow-xs'
+                : 'text-[#7F1426] hover:bg-white/80'
             }`}
           >
             {t('shiftwiseLiveTab')}
@@ -191,10 +191,10 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
             role="tab"
             aria-selected={activeTab === 'eligible'}
             onClick={() => setActiveTab('eligible')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
               activeTab === 'eligible'
-                ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
-                : 'text-[#0F5257] hover:bg-white/70'
+                ? 'bg-gradient-to-r from-[#9F1239] to-[#B91C1C] text-white shadow-xs'
+                : 'text-[#7F1426] hover:bg-white/80'
             }`}
           >
             <FileDown className="w-3.5 h-3.5" />
@@ -205,10 +205,10 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
             role="tab"
             aria-selected={activeTab === 'daily'}
             onClick={() => setActiveTab('daily')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
               activeTab === 'daily'
-                ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
-                : 'text-[#0F5257] hover:bg-white/70'
+                ? 'bg-gradient-to-r from-[#9F1239] to-[#B91C1C] text-white shadow-xs'
+                : 'text-[#7F1426] hover:bg-white/80'
             }`}
           >
             <CalendarDays className="w-3.5 h-3.5" />
@@ -220,18 +220,18 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
       {activeTab === 'todayEligible' ? (
         <div className="space-y-4">
           {/* Today's Exact Meal & Restaurant Matrix */}
-          <section className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm p-5 space-y-4">
+          <section className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="text-base font-bold text-[#0F172A]">
-                  {t('todaysEligibleTitle')} · <span className="font-mono text-sm text-[#0F766E]" dir="ltr">{formatDdMmYy(today)}</span>
+                <h3 className="text-base font-bold text-[#1C1917]">
+                  {t('todaysEligibleTitle')} · <span className="font-mono text-sm text-[#9F1239]" dir="ltr">{formatDdMmYy(today)}</span>
                 </h3>
-                <p className="text-xs text-[#475569] mt-0.5">{t('todaysEligibleDesc')}</p>
+                <p className="text-xs text-[#57534E] mt-0.5">{t('todaysEligibleDesc')}</p>
               </div>
               <button
                 type="button"
                 onClick={() => loadReport(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#5EEAD4] bg-[#CCFBF1]/60 px-3 py-2 text-xs font-semibold text-[#0F766E] hover:bg-[#99F6E4]/70 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#FDA4AF] bg-[#FFF1F2] px-3 py-2 text-xs font-semibold text-[#9F1239] hover:bg-[#FFE4E6] transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 {t('refresh')}
@@ -245,7 +245,7 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
                   row.shift === 'BREAKFAST'
                     ? 'bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7]/75 to-[#FDE68A]/45 border-[#F59E0B]'
                     : row.shift === 'LUNCH'
-                    ? 'bg-gradient-to-br from-[#ECFDF5] via-[#CCFBF1]/75 to-[#A7F3D0]/45 border-[#14B8A6]'
+                    ? 'bg-gradient-to-br from-[#ECFDF5] via-[#D1FAE5]/75 to-[#A7F3D0]/45 border-[#10B981]'
                     : 'bg-gradient-to-br from-[#EEF2FF] via-[#DBEAFE]/75 to-[#BFDBFE]/45 border-[#3B82F6]';
                 const titleColor =
                   row.shift === 'BREAKFAST'
@@ -257,7 +257,7 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
                   <div
                     key={row.shift}
                     className={`rounded-xl border p-4 space-y-3 shadow-xs transition-all ${cardTheme} ${
-                      isLive ? 'ring-2 ring-[#059669]/40 shadow-md' : ''
+                      isLive ? 'ring-2 ring-[#9F1239]/35 shadow-md' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -356,7 +356,7 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#065F46] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#047857]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#9F1239] to-[#B91C1C] px-3.5 py-2 text-xs font-semibold text-white hover:from-[#881337] hover:to-[#991B1B] shadow-xs"
               >
                 <Printer className="w-3.5 h-3.5" />
                 {t('printReport')}
@@ -365,7 +365,7 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
           </div>
 
           {/* Filter Bar (clickable buttons, no dropdowns) */}
-          <div className="no-print rounded-xl bg-white border border-[#E2E8F0] p-4 space-y-3">
+          <div className="no-print rounded-2xl bg-white border border-[#E8CFD2] shadow-sm p-4 space-y-3">
             <div className="flex flex-wrap items-center gap-3">
               <DatePickerDdMmYy
                 aria-label={t('dateDdMmYy')}
@@ -376,25 +376,25 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
               />
 
               <div className="relative flex-1 min-w-[200px]">
-                <Search className="w-4 h-4 text-[#94A3B8] absolute start-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#9F1239] absolute start-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t('reportsSearchPlaceholder')}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white ps-9 pe-3 py-2 text-xs text-[#0F172A]"
+                  className="w-full rounded-lg border border-[#E8CFD2] bg-[#FFF8F8] ps-9 pe-3 py-2 text-xs text-[#1C1917] focus:border-[#A31D2B] focus:bg-white focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F1F5F9]">
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F5E6E8]">
               {allowedHotels.length > 1 && (
-                <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('hotel')}>
+                <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#FDF2F3] p-1" role="group" aria-label={t('hotel')}>
                   <button
                     type="button"
                     onClick={() => setHotelFilter('ALL')}
                     className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap ${
-                      hotelFilter === 'ALL' ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                      hotelFilter === 'ALL' ? 'bg-[#9F1239] text-white' : 'text-[#7F1426] hover:bg-white/80'
                     }`}
                   >
                     {t('bothHotels')}
@@ -405,7 +405,7 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
                       type="button"
                       onClick={() => setHotelFilter(hid)}
                       className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap ${
-                        hotelFilter === hid ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                        hotelFilter === hid ? 'bg-[#9F1239] text-white' : 'text-[#7F1426] hover:bg-white/80'
                       }`}
                     >
                       {hotelShortName(hid)}
@@ -414,12 +414,12 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('shift')}>
+              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#FDF2F3] p-1" role="group" aria-label={t('shift')}>
                 <button
                   type="button"
                   onClick={() => setShiftFilter('ALL')}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap ${
-                    shiftFilter === 'ALL' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+                    shiftFilter === 'ALL' ? 'bg-white text-[#881337] shadow-xs font-semibold' : 'text-[#7F1426] hover:bg-white/80'
                   }`}
                 >
                   {t('fullDayAllShifts')}
@@ -430,7 +430,7 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
                     type="button"
                     onClick={() => setShiftFilter(s.id)}
                     className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap ${
-                      shiftFilter === s.id ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                      shiftFilter === s.id ? 'bg-[#9F1239] text-white' : 'text-[#7F1426] hover:bg-white/80'
                     }`}
                   >
                     {shiftLabel(s.id)}
@@ -518,12 +518,12 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
 
           {/* Full-Day Eligible vs Served KPI Row */}
           <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-            <div className="rounded-xl bg-gradient-to-br from-[#CCFBF1] to-[#E0F2FE] border border-[#5EEAD4] p-4 shadow-xs">
-              <p className="text-xs font-semibold text-[#0F766E]">{t('eligibleGuestsDay')}</p>
-              <p className="mt-1 text-2xl font-bold text-[#0F172A] tabular-nums">
+            <div className="rounded-xl bg-gradient-to-br from-[#FFE4E6] via-[#FFF1F2] to-[#FCE7F3]/70 border border-[#FDA4AF] p-4 shadow-xs">
+              <p className="text-xs font-semibold text-[#9F1239]">{t('eligibleGuestsDay')}</p>
+              <p className="mt-1 text-2xl font-bold text-[#4C0519] tabular-nums">
                 {summary.uniqueEligibleGuests}
               </p>
-              <p className="text-[11px] font-medium text-[#115E59] tabular-nums">
+              <p className="text-[11px] font-medium text-[#881337] tabular-nums">
                 {t('totalMealSlots', { n: summary.totalMealSlotsEligible })}
               </p>
             </div>
@@ -572,15 +572,15 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
           </div>
 
           {/* Shiftwise Breakdown Report */}
-          <section className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#D6E4E2] bg-gradient-to-r from-[#F0F9FF] to-[#ECFDF5]">
-              <h3 className="text-sm font-bold text-[#0F172A]">
+          <section className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#E8CFD2] bg-gradient-to-r from-[#FFF1F2] via-[#FFFFFF] to-[#FDF6EC]">
+              <h3 className="text-sm font-bold text-[#1C1917]">
                 {t('shiftwiseBreakdownTitle', { d: formatDdMmYy(dateFilter) })}
               </h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-start text-xs">
-                <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
+                <thead className="bg-gradient-to-r from-[#881337] via-[#A31D2B] to-[#7F1D1D] text-white">
                   <tr>
                     <th className="py-2.5 px-5 font-semibold text-start">{t('shiftGmt3Col')}</th>
                     <th className="py-2.5 px-4 font-semibold text-start">{t('status')}</th>
@@ -592,7 +592,7 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
                     <th className="py-2.5 px-5 font-semibold text-end">{t('rejectedDupCol')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6F4F1]">
+                <tbody className="divide-y divide-[#F5E6E8]">
                   {shiftBreakdown.map((row) => (
                     <tr
                       key={row.shift}
@@ -645,23 +645,23 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
           </section>
 
           {/* Full-Day Live Entry Log */}
-          <section className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#D6E4E2] bg-gradient-to-r from-[#F0F9FF] to-[#ECFDF5] flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#0F172A]">
+          <section className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#E8CFD2] bg-gradient-to-r from-[#FFF1F2] via-[#FFFFFF] to-[#FDF6EC] flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#1C1917]">
                 {t('liveEntryLogTitle', { n: scans.length })}
               </h3>
             </div>
 
             {loading ? (
-              <div className="p-8 text-center text-sm text-[#64748B]">{t('loadingReport')}</div>
+              <div className="p-8 text-center text-sm text-[#78716C]">{t('loadingReport')}</div>
             ) : scans.length === 0 ? (
-              <div className="p-10 text-center text-sm text-[#64748B]">
+              <div className="p-10 text-center text-sm text-[#78716C]">
                 {t('noScanEntriesFilter')}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-start text-xs">
-                  <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
+                  <thead className="bg-gradient-to-r from-[#881337] via-[#A31D2B] to-[#7F1D1D] text-white">
                     <tr>
                       <th className="py-2.5 px-4 font-semibold text-start">{t('timeGmt3')}</th>
                       <th className="py-2.5 px-4 font-semibold text-start">{t('hotel')}</th>
@@ -673,16 +673,16 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
                       <th className="py-2.5 px-4 font-semibold text-end">{t('result')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E6F4F1]">
+                  <tbody className="divide-y divide-[#F5E6E8]">
                     {scans.map((s, idx) => (
                       <tr
                         key={s.id}
                         className={`transition-colors ${
                           s.result !== ScanResultStatus.APPROVED
-                            ? 'bg-[#FEF2F2]/60 hover:bg-[#FEE2E2]/70'
+                            ? 'bg-[#FEF2F2]/75 hover:bg-[#FEE2E2]/80'
                             : idx % 2 === 0
-                            ? 'bg-white hover:bg-[#F0FDFA]'
-                            : 'bg-[#F0F9FF]/45 hover:bg-[#E0F2FE]/60'
+                            ? 'bg-white hover:bg-[#FFF1F2]/60'
+                            : 'bg-[#FDF8F8] hover:bg-[#FFF1F2]/80'
                         }`}
                       >
                         <td className="py-2.5 px-4 font-mono tabular-nums text-[#334155] whitespace-nowrap" dir="ltr">

@@ -34,7 +34,7 @@ export function RoomOccupancyChart({
   return (
     <section
       aria-label={t('roomStatusOverview')}
-      className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm p-4 sm:p-5 flex flex-col md:flex-row items-center gap-6"
+      className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm p-4 sm:p-5 flex flex-col md:flex-row items-center gap-6"
     >
       {/* Donut / Pie Chart */}
       <div className="relative w-32 h-32 shrink-0">
@@ -94,10 +94,10 @@ export function RoomOccupancyChart({
           )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-          <span className="text-xl font-bold text-[#0F766E] tabular-nums leading-none">
+          <span className="text-xl font-bold text-[#9F1239] tabular-nums leading-none">
             {pctFilled}%
           </span>
-          <span className="mt-1 text-[10px] font-semibold text-[#0C4A6E]">
+          <span className="mt-1 text-[10px] font-semibold text-[#881337]">
             {t('occupancyRate')}
           </span>
         </div>
@@ -106,8 +106,8 @@ export function RoomOccupancyChart({
       {/* Clear Numeric Breakdown */}
       <div className="flex-1 w-full space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-sm font-bold text-[#0F172A]">{t('roomStatusOverview')}</h3>
-          <p className="text-xs font-semibold text-[#0F766E] tabular-nums">
+          <h3 className="text-sm font-bold text-[#1C1917]">{t('roomStatusOverview')}</h3>
+          <p className="text-xs font-semibold text-[#9F1239] tabular-nums">
             {filledRooms} / {totalRooms} {t('filledRooms')}
           </p>
         </div>

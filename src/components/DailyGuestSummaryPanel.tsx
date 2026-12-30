@@ -128,17 +128,17 @@ export function DailyGuestSummaryPanel({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm p-4 space-y-4">
+      <div className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm p-4 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-[#0F172A]">{t('dailySummaryHeading')}</h3>
-            <p className="text-xs text-[#64748B]">{t('dailySummaryDesc')}</p>
+            <h3 className="text-sm font-semibold text-[#1C1917]">{t('dailySummaryHeading')}</h3>
+            <p className="text-xs text-[#78716C]">{t('dailySummaryDesc')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={loadSummary}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8CFD2] bg-white px-3 py-2 text-xs font-medium text-[#881337] hover:bg-[#FFF1F2]"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               {t('refresh')}
@@ -147,7 +147,7 @@ export function DailyGuestSummaryPanel({
               type="button"
               disabled={!data || data.days.length === 0}
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8CFD2] bg-white px-3 py-2 text-xs font-medium text-[#881337] hover:bg-[#FFF1F2] disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
               {t('exportCsv')}
@@ -156,7 +156,7 @@ export function DailyGuestSummaryPanel({
               type="button"
               disabled={!data || data.days.length === 0}
               onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#065F46] px-4 py-2 text-xs font-medium text-white hover:bg-[#047857] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#9F1239] to-[#B91C1C] px-4 py-2 text-xs font-semibold text-white hover:from-[#881337] hover:to-[#991B1B] shadow-xs disabled:opacity-50"
             >
               <FileDown className="w-3.5 h-3.5" />
               {t('downloadPdf')}
@@ -229,12 +229,12 @@ export function DailyGuestSummaryPanel({
               <span className="block text-[11px] font-medium text-[#64748B] mb-1">
                 {t('hotel')}
               </span>
-              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('hotel')}>
+              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#FDF2F3] p-1" role="group" aria-label={t('hotel')}>
                 <button
                   type="button"
                   onClick={() => setHotelFilter('ALL')}
                   className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                    hotelFilter === 'ALL' ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                    hotelFilter === 'ALL' ? 'bg-[#9F1239] text-white' : 'text-[#7F1426] hover:bg-white/80'
                   }`}
                 >
                   {t('bothHotels')}
@@ -245,7 +245,7 @@ export function DailyGuestSummaryPanel({
                     type="button"
                     onClick={() => setHotelFilter(hid)}
                     className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                      hotelFilter === hid ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                      hotelFilter === hid ? 'bg-[#9F1239] text-white' : 'text-[#7F1426] hover:bg-white/80'
                     }`}
                   >
                     {hotelShortName(hid)}
@@ -265,9 +265,9 @@ export function DailyGuestSummaryPanel({
 
       {totals && (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="rounded-xl bg-gradient-to-br from-[#CCFBF1] to-[#E0F2FE] border border-[#5EEAD4] p-3.5 shadow-xs">
-            <p className="text-[11px] font-semibold text-[#0F766E]">{t('daysInSummary')}</p>
-            <p className="mt-1 text-2xl font-bold text-[#0F172A] tabular-nums">{totals.totalDays}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#FFE4E6] via-[#FFF1F2] to-[#FCE7F3]/70 border border-[#FDA4AF] p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold text-[#9F1239]">{t('daysInSummary')}</p>
+            <p className="mt-1 text-2xl font-bold text-[#4C0519] tabular-nums">{totals.totalDays}</p>
           </div>
           <div className="rounded-xl bg-gradient-to-br from-[#E0F2FE] to-[#BAE6FD]/65 border border-[#38BDF8] p-3.5 shadow-xs">
             <p className="text-[11px] font-semibold text-[#0369A1]">{t('eligibleGuestDays')}</p>
@@ -294,15 +294,15 @@ export function DailyGuestSummaryPanel({
         </div>
       )}
 
-      <div className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden">
+      <div className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-sm text-[#64748B]">{t('loadingDaily')}</div>
+          <div className="p-8 text-center text-sm text-[#78716C]">{t('loadingDaily')}</div>
         ) : !data || data.days.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#64748B]">{t('noDatesInRange')}</div>
+          <div className="p-10 text-center text-sm text-[#78716C]">{t('noDatesInRange')}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
+              <thead className="bg-gradient-to-r from-[#881337] via-[#A31D2B] to-[#7F1D1D] text-white">
                 <tr>
                   <th className="py-2.5 px-4 font-semibold whitespace-nowrap text-start">{t('dateDdMmYy')}</th>
                   <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('roomsCol')}</th>
@@ -318,7 +318,7 @@ export function DailyGuestSummaryPanel({
                   <th className="py-2.5 px-4 font-semibold text-end whitespace-nowrap">{t('actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6F4F1]">
+              <tbody className="divide-y divide-[#F5E6E8]">
                 {data.days.map((d, idx) => {
                   const isToday = d.date === today;
                   return (
@@ -326,16 +326,16 @@ export function DailyGuestSummaryPanel({
                       key={d.date}
                       className={
                         isToday
-                          ? 'bg-[#D1FAE5]/65 hover:bg-[#A7F3D0]/70 font-medium'
+                          ? 'bg-[#FFE4E6]/65 hover:bg-[#FECDD3]/65 font-medium'
                           : idx % 2 === 0
-                          ? 'bg-white hover:bg-[#F0FDFA]'
-                          : 'bg-[#F0F9FF]/45 hover:bg-[#E0F2FE]/60'
+                          ? 'bg-white hover:bg-[#FFF1F2]/60'
+                          : 'bg-[#FDF8F8] hover:bg-[#FFF1F2]/80'
                       }
                     >
-                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-semibold text-[#0F172A]">
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-semibold text-[#1C1917]">
                         <span dir="ltr" className="inline-block">{formatDdMmYy(d.date)}</span>
                         {isToday && (
-                          <span className="ms-2 font-sans text-[10px] font-bold text-[#047857]">{t('todayTag')}</span>
+                          <span className="ms-2 font-sans text-[10px] font-bold text-[#9F1239]">{t('todayTag')}</span>
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-end tabular-nums text-[#475569]">{d.activeRoomsCount}</td>
@@ -366,7 +366,7 @@ export function DailyGuestSummaryPanel({
                           <button
                             type="button"
                             onClick={() => onSelectDay(d.date)}
-                            className="text-xs font-semibold text-[#0F766E] hover:underline"
+                            className="text-xs font-semibold text-[#9F1239] hover:underline"
                           >
                             {t('guestListBtn')}
                           </button>
@@ -377,7 +377,7 @@ export function DailyGuestSummaryPanel({
                 })}
               </tbody>
               {totals && (
-                <tfoot className="bg-gradient-to-r from-[#D1FAE5] to-[#BAE6FD] border-t border-[#5EEAD4] font-bold text-[#0F172A]">
+                <tfoot className="bg-gradient-to-r from-[#FFE4E6] to-[#FEF3C7] border-t border-[#FDA4AF] font-bold text-[#4C0519]">
                   <tr>
                     <td className="py-2.5 px-4 whitespace-nowrap">{t('totalDaysRow', { n: totals.totalDays })}</td>
                     <td className="py-2.5 px-3 text-end tabular-nums">—</td>

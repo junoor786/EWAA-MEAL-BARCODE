@@ -72,37 +72,37 @@ export function RoomActivityPanel({ hotelId, initialRoomFilter = '' }: RoomActiv
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl bg-white border border-[#E2E8F0] p-4 space-y-3">
+      <div className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
-              <History className="w-4 h-4 text-[#065F46]" />
+            <h3 className="text-sm font-semibold text-[#1C1917] flex items-center gap-2">
+              <History className="w-4 h-4 text-[#9F1239]" />
               {t('roomActivityTitle', { hotel: hotelName(hotelId) })}
             </h3>
-            <p className="text-xs text-[#64748B] mt-0.5">
+            <p className="text-xs text-[#78716C] mt-0.5">
               {t('roomActivityDesc', { days: retentionDays })}
             </p>
           </div>
           <button
             type="button"
             onClick={loadActivity}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8CFD2] bg-white px-3 py-1.5 text-xs font-medium text-[#881337] hover:bg-[#FFF1F2]"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             {t('refresh')}
           </button>
         </div>
 
-        <div className="space-y-2.5 pt-2 border-t border-[#F1F5F9]">
+        <div className="space-y-2.5 pt-2 border-t border-[#F5E6E8]">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="relative">
-              <Search className="w-4 h-4 text-[#94A3B8] absolute start-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#9F1239] absolute start-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('roomActivitySearchPlaceholder')}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white ps-9 pe-3 py-2 text-xs text-[#0F172A]"
+                className="w-full rounded-lg border border-[#E8CFD2] bg-[#FFF8F8] ps-9 pe-3 py-2 text-xs text-[#1C1917] focus:border-[#A31D2B] focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -114,7 +114,7 @@ export function RoomActivityPanel({ hotelId, initialRoomFilter = '' }: RoomActiv
               value={roomNumberInput}
               onChange={(e) => setRoomNumberInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
               placeholder={t('roomActivityRoomFilterPlaceholder')}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono text-[#0F172A]"
+              className="rounded-lg border border-[#E8CFD2] bg-[#FFF8F8] px-3 py-2 text-xs font-mono text-[#1C1917] focus:border-[#A31D2B] focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -122,10 +122,10 @@ export function RoomActivityPanel({ hotelId, initialRoomFilter = '' }: RoomActiv
             <button
               type="button"
               onClick={() => setActionFilter('ALL')}
-              className={`px-2.5 py-1 rounded-md border text-xs font-medium whitespace-nowrap transition-colors ${
+              className={`px-2.5 py-1 rounded-md border text-xs font-semibold whitespace-nowrap transition-colors ${
                 actionFilter === 'ALL'
-                  ? 'border-[#065F46] bg-[#065F46] text-white'
-                  : 'border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                  ? 'border-[#9F1239] bg-[#9F1239] text-white'
+                  : 'border-[#E8CFD2] bg-white text-[#7F1426] hover:bg-[#FFF1F2]'
               }`}
             >
               {t('allRoomActions')}
@@ -135,10 +135,10 @@ export function RoomActivityPanel({ hotelId, initialRoomFilter = '' }: RoomActiv
                 key={act}
                 type="button"
                 onClick={() => setActionFilter(act)}
-                className={`px-2.5 py-1 rounded-md border text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`px-2.5 py-1 rounded-md border text-xs font-semibold whitespace-nowrap transition-colors ${
                   actionFilter === act
-                    ? 'border-[#065F46] bg-[#ECFDF5] text-[#065F46]'
-                    : 'border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                    ? 'border-[#9F1239] bg-[#FFF1F2] text-[#9F1239]'
+                    : 'border-[#E8CFD2] bg-white text-[#57534E] hover:bg-[#FFF1F2]'
                 }`}
               >
                 {auditActionLabel(act)}
@@ -154,17 +154,17 @@ export function RoomActivityPanel({ hotelId, initialRoomFilter = '' }: RoomActiv
         </div>
       )}
 
-      <div className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden">
+      <div className="rounded-2xl bg-white border border-[#E8CFD2] shadow-sm overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-sm text-[#64748B]">{t('loadingRoomActivity')}</div>
+          <div className="p-8 text-center text-sm text-[#78716C]">{t('loadingRoomActivity')}</div>
         ) : logs.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#64748B]">
+          <div className="p-10 text-center text-sm text-[#78716C]">
             {t('noRoomActivity', { days: retentionDays })}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
+              <thead className="bg-gradient-to-r from-[#881337] via-[#A31D2B] to-[#7F1D1D] text-white">
                 <tr>
                   <th className="py-3 px-4 font-semibold whitespace-nowrap text-start">{t('dateAndTimeGmt3')}</th>
                   <th className="py-3 px-4 font-semibold whitespace-nowrap text-start">{t('staffUser')}</th>
@@ -173,7 +173,7 @@ export function RoomActivityPanel({ hotelId, initialRoomFilter = '' }: RoomActiv
                   <th className="py-3 px-4 font-semibold text-start">{t('enteredDetailsAudit')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6F4F1]">
+              <tbody className="divide-y divide-[#F5E6E8]">
                 {logs.map((log) => {
                   const snap = log.snapshot;
                   const isDelete =
@@ -184,10 +184,10 @@ export function RoomActivityPanel({ hotelId, initialRoomFilter = '' }: RoomActiv
                       key={log.id}
                       className={`align-top transition-colors ${
                         isDelete
-                          ? 'bg-[#FEF2F2]/55 hover:bg-[#FEE2E2]/70'
+                          ? 'bg-[#FEF2F2]/65 hover:bg-[#FEE2E2]/75'
                           : isEdit
-                          ? 'bg-[#FFFBEB]/55 hover:bg-[#FEF3C7]/65'
-                          : 'bg-white hover:bg-[#F0FDFA]'
+                          ? 'bg-[#FFFBEB]/65 hover:bg-[#FEF3C7]/70'
+                          : 'bg-white hover:bg-[#FFF1F2]/60'
                       }`}
                     >
                       <td className="py-3 px-4 font-mono tabular-nums text-[#334155] whitespace-nowrap" dir="ltr">
