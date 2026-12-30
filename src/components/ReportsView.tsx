@@ -156,7 +156,7 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
           <p className="text-xs text-[#64748B]">{t('reportsSubtitle')}</p>
         </div>
 
-        <div role="tablist" aria-label={t('navReports')} className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-[#E2E8F0]/70 p-1">
+        <div role="tablist" aria-label={t('navReports')} className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#E6F4F1] border border-[#BBDAD8] p-1">
           <button
             type="button"
             role="tab"
@@ -165,8 +165,10 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
               setDateFilter(today);
               setActiveTab('todayEligible');
             }}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-              activeTab === 'todayEligible' ? 'bg-[#065F46] text-white shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              activeTab === 'todayEligible'
+                ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
+                : 'text-[#0F5257] hover:bg-white/70'
             }`}
           >
             {t('todaysEligibleTab')}
@@ -176,8 +178,10 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
             role="tab"
             aria-selected={activeTab === 'shifts'}
             onClick={() => setActiveTab('shifts')}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-              activeTab === 'shifts' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              activeTab === 'shifts'
+                ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
+                : 'text-[#0F5257] hover:bg-white/70'
             }`}
           >
             {t('shiftwiseLiveTab')}
@@ -187,8 +191,10 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
             role="tab"
             aria-selected={activeTab === 'eligible'}
             onClick={() => setActiveTab('eligible')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-              activeTab === 'eligible' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              activeTab === 'eligible'
+                ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
+                : 'text-[#0F5257] hover:bg-white/70'
             }`}
           >
             <FileDown className="w-3.5 h-3.5" />
@@ -199,8 +205,10 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
             role="tab"
             aria-selected={activeTab === 'daily'}
             onClick={() => setActiveTab('daily')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-              activeTab === 'daily' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              activeTab === 'daily'
+                ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
+                : 'text-[#0F5257] hover:bg-white/70'
             }`}
           >
             <CalendarDays className="w-3.5 h-3.5" />
@@ -212,68 +220,80 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
       {activeTab === 'todayEligible' ? (
         <div className="space-y-4">
           {/* Today's Exact Meal & Restaurant Matrix */}
-          <section className="rounded-xl bg-white border border-[#E2E8F0] p-5 space-y-4">
+          <section className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="text-base font-semibold text-[#0F172A]">
-                  {t('todaysEligibleTitle')} · <span className="font-mono text-sm text-[#065F46]" dir="ltr">{formatDdMmYy(today)}</span>
+                <h3 className="text-base font-bold text-[#0F172A]">
+                  {t('todaysEligibleTitle')} · <span className="font-mono text-sm text-[#0F766E]" dir="ltr">{formatDdMmYy(today)}</span>
                 </h3>
-                <p className="text-xs text-[#64748B] mt-0.5">{t('todaysEligibleDesc')}</p>
+                <p className="text-xs text-[#475569] mt-0.5">{t('todaysEligibleDesc')}</p>
               </div>
               <button
                 type="button"
                 onClick={() => loadReport(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#5EEAD4] bg-[#CCFBF1]/60 px-3 py-2 text-xs font-semibold text-[#0F766E] hover:bg-[#99F6E4]/70 transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 {t('refresh')}
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {shiftBreakdown.map((row) => {
                 const isLive = row.status === 'LIVE';
+                const cardTheme =
+                  row.shift === 'BREAKFAST'
+                    ? 'bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7]/75 to-[#FDE68A]/45 border-[#F59E0B]'
+                    : row.shift === 'LUNCH'
+                    ? 'bg-gradient-to-br from-[#ECFDF5] via-[#CCFBF1]/75 to-[#A7F3D0]/45 border-[#14B8A6]'
+                    : 'bg-gradient-to-br from-[#EEF2FF] via-[#DBEAFE]/75 to-[#BFDBFE]/45 border-[#3B82F6]';
+                const titleColor =
+                  row.shift === 'BREAKFAST'
+                    ? 'text-[#78350F]'
+                    : row.shift === 'LUNCH'
+                    ? 'text-[#064E3B]'
+                    : 'text-[#1E3A8A]';
                 return (
                   <div
                     key={row.shift}
-                    className={`rounded-xl border p-4 space-y-3 ${
-                      isLive ? 'border-[#16A34A] bg-[#DCFCE7]/35' : 'border-[#E2E8F0] bg-[#F8FAFC]'
+                    className={`rounded-xl border p-4 space-y-3 shadow-xs transition-all ${cardTheme} ${
+                      isLive ? 'ring-2 ring-[#059669]/40 shadow-md' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <p className="text-sm font-bold text-[#0F172A]">{shiftLabel(row.shift)}</p>
-                        <p className="font-mono text-[11px] text-[#64748B]" dir="ltr">{row.displayRange}</p>
+                        <p className={`text-sm font-bold ${titleColor}`}>{shiftLabel(row.shift)}</p>
+                        <p className="font-mono text-[11px] font-medium text-[#475569]" dir="ltr">{row.displayRange}</p>
                       </div>
                       <span
                         className={`text-[11px] font-bold ${
-                          isLive ? 'text-[#15803D]' : row.status === 'COMPLETED' ? 'text-[#64748B]' : 'text-[#B45309]'
+                          isLive ? 'text-[#047857]' : row.status === 'COMPLETED' ? 'text-[#475569]' : 'text-[#92400E]'
                         }`}
                       >
                         {shiftStatusLabel(row.status)}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-lg bg-[#DCFCE7] border border-[#86EFAC] px-3 py-2">
-                        <p className="text-[10px] font-semibold text-[#166534]">{t('indonesianBuffet')}</p>
-                        <p className="mt-0.5 text-xl font-bold text-[#14532D] tabular-nums">{row.eligibleIndonesian}</p>
-                        <p className="text-[10px] text-[#166534] tabular-nums">
+                    <div className="grid grid-cols-2 gap-2.5 text-xs">
+                      <div className="rounded-lg bg-white/85 border border-[#34D399] px-3 py-2.5 shadow-xs">
+                        <p className="text-[10px] font-bold text-[#065F46]">{t('indonesianBuffet')}</p>
+                        <p className="mt-0.5 text-2xl font-bold text-[#064E3B] tabular-nums">{row.eligibleIndonesian}</p>
+                        <p className="text-[10px] font-semibold text-[#047857] tabular-nums">
                           {t('served')}: {row.servedIndonesian}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-[#DBEAFE] border border-[#93C5FD] px-3 py-2">
-                        <p className="text-[10px] font-semibold text-[#1D4ED8]">{t('arabicBuffet')}</p>
-                        <p className="mt-0.5 text-xl font-bold text-[#1E3A8A] tabular-nums">{row.eligibleArabic}</p>
-                        <p className="text-[10px] text-[#1D4ED8] tabular-nums">
+                      <div className="rounded-lg bg-white/85 border border-[#60A5FA] px-3 py-2.5 shadow-xs">
+                        <p className="text-[10px] font-bold text-[#1E40AF]">{t('arabicBuffet')}</p>
+                        <p className="mt-0.5 text-2xl font-bold text-[#1E3A8A] tabular-nums">{row.eligibleArabic}</p>
+                        <p className="text-[10px] font-semibold text-[#1D4ED8] tabular-nums">
                           {t('served')}: {row.servedArabic}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-black/5 text-xs">
-                      <span className="font-medium text-[#475569]">{t('totalEligible')}</span>
-                      <span className="font-bold text-[#0F172A] tabular-nums">{row.eligibleGuests}</span>
+                    <div className="flex items-center justify-between pt-2 border-t border-black/10 text-xs">
+                      <span className={`font-semibold ${titleColor}`}>{t('totalEligible')}</span>
+                      <span className={`text-base font-bold tabular-nums ${titleColor}`}>{row.eligibleGuests}</span>
                     </div>
                   </div>
                 );
@@ -498,114 +518,123 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
 
           {/* Full-Day Eligible vs Served KPI Row */}
           <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-            <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
-              <p className="text-xs text-[#64748B]">{t('eligibleGuestsDay')}</p>
-              <p className="mt-1 text-2xl font-semibold text-[#0F172A] tabular-nums">
+            <div className="rounded-xl bg-gradient-to-br from-[#CCFBF1] to-[#E0F2FE] border border-[#5EEAD4] p-4 shadow-xs">
+              <p className="text-xs font-semibold text-[#0F766E]">{t('eligibleGuestsDay')}</p>
+              <p className="mt-1 text-2xl font-bold text-[#0F172A] tabular-nums">
                 {summary.uniqueEligibleGuests}
               </p>
-              <p className="text-[11px] text-[#64748B] tabular-nums">
+              <p className="text-[11px] font-medium text-[#115E59] tabular-nums">
                 {t('totalMealSlots', { n: summary.totalMealSlotsEligible })}
               </p>
             </div>
 
-            <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
-              <p className="text-xs text-[#64748B]">{t('servedGuests')}</p>
-              <p className="mt-1 text-2xl font-semibold text-[#065F46] tabular-nums">
+            <div className="rounded-xl bg-gradient-to-br from-[#D1FAE5] to-[#A7F3D0]/70 border border-[#34D399] p-4 shadow-xs">
+              <p className="text-xs font-semibold text-[#065F46]">{t('servedGuests')}</p>
+              <p className="mt-1 text-2xl font-bold text-[#064E3B] tabular-nums">
                 {summary.totalMealSlotsServed}
               </p>
-              <p className="text-[11px] text-[#64748B]">{t('validatedApprovals')}</p>
+              <p className="text-[11px] font-medium text-[#047857]">{t('validatedApprovals')}</p>
             </div>
 
-            <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
-              <p className="text-xs text-[#64748B]">{t('remainingSlots')}</p>
-              <p className="mt-1 text-2xl font-semibold text-[#334155] tabular-nums">
+            <div className="rounded-xl bg-gradient-to-br from-[#E0F2FE] to-[#BAE6FD]/70 border border-[#38BDF8] p-4 shadow-xs">
+              <p className="text-xs font-semibold text-[#0369A1]">{t('remainingSlots')}</p>
+              <p className="mt-1 text-2xl font-bold text-[#0C4A6E] tabular-nums">
                 {summary.totalMealSlotsRemaining}
               </p>
-              <p className="text-[11px] text-[#64748B]">{t('notYetServed')}</p>
+              <p className="text-[11px] font-medium text-[#0284C7]">{t('notYetServed')}</p>
             </div>
 
-            <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
-              <p className="text-xs text-[#64748B]">{t('indoSE')}</p>
-              <p className="mt-1 text-xl font-semibold text-[#0F766E] tabular-nums" dir="ltr">
+            <div className="rounded-xl bg-gradient-to-br from-[#DCFCE7] to-[#86EFAC]/55 border border-[#4ADE80] p-4 shadow-xs">
+              <p className="text-xs font-semibold text-[#166534]">{t('indoSE')}</p>
+              <p className="mt-1 text-xl font-bold text-[#14532D] tabular-nums" dir="ltr">
                 {summary.indonesianPax} / {summary.indonesianEligibleSlots}
               </p>
-              <p className="text-[11px] text-[#64748B]">{t('servedEligible')}</p>
+              <p className="text-[11px] font-medium text-[#15803D]">{t('servedEligible')}</p>
             </div>
 
-            <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
-              <p className="text-xs text-[#64748B]">{t('arabicSE')}</p>
-              <p className="mt-1 text-xl font-semibold text-[#92400E] tabular-nums" dir="ltr">
+            <div className="rounded-xl bg-gradient-to-br from-[#DBEAFE] to-[#BFDBFE]/75 border border-[#60A5FA] p-4 shadow-xs">
+              <p className="text-xs font-semibold text-[#1E40AF]">{t('arabicSE')}</p>
+              <p className="mt-1 text-xl font-bold text-[#1E3A8A] tabular-nums" dir="ltr">
                 {summary.arabicPax} / {summary.arabicEligibleSlots}
               </p>
-              <p className="text-[11px] text-[#64748B]">{t('servedEligible')}</p>
+              <p className="text-[11px] font-medium text-[#1D4ED8]">{t('servedEligible')}</p>
             </div>
 
-            <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
-              <p className="text-xs text-[#64748B]">{t('rejectedScans')}</p>
-              <p className="mt-1 text-2xl font-semibold text-[#DC2626] tabular-nums">
+            <div className="rounded-xl bg-gradient-to-br from-[#FEF2F2] to-[#FECACA]/70 border border-[#F87171] p-4 shadow-xs">
+              <p className="text-xs font-semibold text-[#991B1B]">{t('rejectedScans')}</p>
+              <p className="mt-1 text-2xl font-bold text-[#B91C1C] tabular-nums">
                 {summary.duplicateScans + summary.deniedScans}
               </p>
-              <p className="text-[11px] text-[#64748B] tabular-nums">
+              <p className="text-[11px] font-medium text-[#991B1B] tabular-nums">
                 {t('dupIllegal', { dup: summary.duplicateScans, denied: summary.deniedScans })}
               </p>
             </div>
           </div>
 
           {/* Shiftwise Breakdown Report */}
-          <section className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E2E8F0]">
-              <h3 className="text-sm font-semibold text-[#0F172A]">
+          <section className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#D6E4E2] bg-gradient-to-r from-[#F0F9FF] to-[#ECFDF5]">
+              <h3 className="text-sm font-bold text-[#0F172A]">
                 {t('shiftwiseBreakdownTitle', { d: formatDdMmYy(dateFilter) })}
               </h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-start text-xs">
-                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+                <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
                   <tr>
-                    <th className="py-2.5 px-5 font-medium text-start">{t('shiftGmt3Col')}</th>
-                    <th className="py-2.5 px-4 font-medium text-start">{t('status')}</th>
-                    <th className="py-2.5 px-4 font-medium text-end">{t('eligible')}</th>
-                    <th className="py-2.5 px-4 font-medium text-end">{t('served')}</th>
-                    <th className="py-2.5 px-4 font-medium text-end">{t('remaining')}</th>
-                    <th className="py-2.5 px-4 font-medium text-end">{t('indoSE')}</th>
-                    <th className="py-2.5 px-4 font-medium text-end">{t('arabicSE')}</th>
-                    <th className="py-2.5 px-5 font-medium text-end">{t('rejectedDupCol')}</th>
+                    <th className="py-2.5 px-5 font-semibold text-start">{t('shiftGmt3Col')}</th>
+                    <th className="py-2.5 px-4 font-semibold text-start">{t('status')}</th>
+                    <th className="py-2.5 px-4 font-semibold text-end">{t('eligible')}</th>
+                    <th className="py-2.5 px-4 font-semibold text-end">{t('served')}</th>
+                    <th className="py-2.5 px-4 font-semibold text-end">{t('remaining')}</th>
+                    <th className="py-2.5 px-4 font-semibold text-end">{t('indoSE')}</th>
+                    <th className="py-2.5 px-4 font-semibold text-end">{t('arabicSE')}</th>
+                    <th className="py-2.5 px-5 font-semibold text-end">{t('rejectedDupCol')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F5F9]">
+                <tbody className="divide-y divide-[#E6F4F1]">
                   {shiftBreakdown.map((row) => (
-                    <tr key={row.shift} className="hover:bg-[#F8FAFC]">
+                    <tr
+                      key={row.shift}
+                      className={`transition-colors ${
+                        row.shift === 'BREAKFAST'
+                          ? 'bg-[#FFFBEB]/55 hover:bg-[#FEF3C7]/65'
+                          : row.shift === 'LUNCH'
+                          ? 'bg-[#ECFDF5]/55 hover:bg-[#D1FAE5]/65'
+                          : 'bg-[#EFF6FF]/55 hover:bg-[#DBEAFE]/65'
+                      }`}
+                    >
                       <td className="py-3 px-5 whitespace-nowrap">
                         <span className="inline-flex items-center gap-2">
-                          <span className="font-semibold text-[#0F172A]">{shiftLabel(row.shift)}</span>
-                          <span className="font-mono text-[11px] text-[#64748B] tabular-nums" dir="ltr">
+                          <span className="font-bold text-[#0F172A]">{shiftLabel(row.shift)}</span>
+                          <span className="font-mono text-[11px] text-[#475569] tabular-nums" dir="ltr">
                             {row.displayRange}
                           </span>
                         </span>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span
-                          className={`font-semibold ${
+                          className={`font-bold ${
                             row.status === 'LIVE'
-                              ? 'text-[#065F46]'
+                              ? 'text-[#047857]'
                               : row.status === 'COMPLETED'
                               ? 'text-[#475569]'
-                              : 'text-[#92400E]'
+                              : 'text-[#B45309]'
                           }`}
                         >
                           {shiftStatusLabel(row.status)}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-end font-semibold tabular-nums text-[#0F172A]">{row.eligibleGuests}</td>
-                      <td className="py-3 px-4 text-end font-semibold tabular-nums text-[#065F46]">{row.servedGuests}</td>
-                      <td className="py-3 px-4 text-end tabular-nums text-[#334155]">{row.remainingGuests}</td>
-                      <td className="py-3 px-4 text-end tabular-nums text-[#0F766E]" dir="ltr">
+                      <td className="py-3 px-4 text-end font-bold tabular-nums text-[#0F172A]">{row.eligibleGuests}</td>
+                      <td className="py-3 px-4 text-end font-bold tabular-nums text-[#047857]">{row.servedGuests}</td>
+                      <td className="py-3 px-4 text-end tabular-nums text-[#0369A1] font-semibold">{row.remainingGuests}</td>
+                      <td className="py-3 px-4 text-end tabular-nums font-semibold text-[#065F46]" dir="ltr">
                         {row.servedIndonesian} / {row.eligibleIndonesian}
                       </td>
-                      <td className="py-3 px-4 text-end tabular-nums text-[#92400E]" dir="ltr">
+                      <td className="py-3 px-4 text-end tabular-nums font-semibold text-[#1D4ED8]" dir="ltr">
                         {row.servedArabic} / {row.eligibleArabic}
                       </td>
-                      <td className="py-3 px-5 text-end tabular-nums text-[#DC2626]" dir="ltr">
+                      <td className="py-3 px-5 text-end tabular-nums font-semibold text-[#DC2626]" dir="ltr">
                         {row.rejectedScans} / {row.duplicateScans}
                       </td>
                     </tr>
@@ -616,9 +645,9 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
           </section>
 
           {/* Full-Day Live Entry Log */}
-          <section className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#0F172A]">
+          <section className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#D6E4E2] bg-gradient-to-r from-[#F0F9FF] to-[#ECFDF5] flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#0F172A]">
                 {t('liveEntryLogTitle', { n: scans.length })}
               </h3>
             </div>
@@ -632,21 +661,30 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-start text-xs">
-                  <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+                  <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
                     <tr>
-                      <th className="py-2.5 px-4 font-medium text-start">{t('timeGmt3')}</th>
-                      <th className="py-2.5 px-4 font-medium text-start">{t('hotel')}</th>
-                      <th className="py-2.5 px-4 font-medium text-start">{t('passGuestCol')}</th>
-                      <th className="py-2.5 px-4 font-medium text-start">{t('serialCol')}</th>
-                      <th className="py-2.5 px-4 font-medium text-start">{t('natBuffetCol')}</th>
-                      <th className="py-2.5 px-4 font-medium text-start">{t('shift')}</th>
-                      <th className="py-2.5 px-4 font-medium text-start">{t('scannedBy')}</th>
-                      <th className="py-2.5 px-4 font-medium text-end">{t('result')}</th>
+                      <th className="py-2.5 px-4 font-semibold text-start">{t('timeGmt3')}</th>
+                      <th className="py-2.5 px-4 font-semibold text-start">{t('hotel')}</th>
+                      <th className="py-2.5 px-4 font-semibold text-start">{t('passGuestCol')}</th>
+                      <th className="py-2.5 px-4 font-semibold text-start">{t('serialCol')}</th>
+                      <th className="py-2.5 px-4 font-semibold text-start">{t('natBuffetCol')}</th>
+                      <th className="py-2.5 px-4 font-semibold text-start">{t('shift')}</th>
+                      <th className="py-2.5 px-4 font-semibold text-start">{t('scannedBy')}</th>
+                      <th className="py-2.5 px-4 font-semibold text-end">{t('result')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F5F9]">
-                    {scans.map((s) => (
-                      <tr key={s.id} className="hover:bg-[#F8FAFC]">
+                  <tbody className="divide-y divide-[#E6F4F1]">
+                    {scans.map((s, idx) => (
+                      <tr
+                        key={s.id}
+                        className={`transition-colors ${
+                          s.result !== ScanResultStatus.APPROVED
+                            ? 'bg-[#FEF2F2]/60 hover:bg-[#FEE2E2]/70'
+                            : idx % 2 === 0
+                            ? 'bg-white hover:bg-[#F0FDFA]'
+                            : 'bg-[#F0F9FF]/45 hover:bg-[#E0F2FE]/60'
+                        }`}
+                      >
                         <td className="py-2.5 px-4 font-mono tabular-nums text-[#334155] whitespace-nowrap" dir="ltr">
                           {s.gmt3Time}
                         </td>

@@ -164,23 +164,32 @@ export function RoomActivityPanel({ hotelId, initialRoomFilter = '' }: RoomActiv
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
                 <tr>
-                  <th className="py-2.5 px-4 font-medium whitespace-nowrap text-start">{t('dateAndTimeGmt3')}</th>
-                  <th className="py-2.5 px-4 font-medium whitespace-nowrap text-start">{t('staffUser')}</th>
-                  <th className="py-2.5 px-4 font-medium whitespace-nowrap text-start">{t('action')}</th>
-                  <th className="py-2.5 px-4 font-medium whitespace-nowrap text-start">{t('room')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('enteredDetailsAudit')}</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap text-start">{t('dateAndTimeGmt3')}</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap text-start">{t('staffUser')}</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap text-start">{t('action')}</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap text-start">{t('room')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('enteredDetailsAudit')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
+              <tbody className="divide-y divide-[#E6F4F1]">
                 {logs.map((log) => {
                   const snap = log.snapshot;
                   const isDelete =
                     log.action === AuditAction.DELETE_PRINT_RECORD || log.action === AuditAction.CHECK_OUT;
                   const isEdit = log.action === AuditAction.EDIT_BARCODE;
                   return (
-                    <tr key={log.id} className="hover:bg-[#F8FAFC] align-top">
+                    <tr
+                      key={log.id}
+                      className={`align-top transition-colors ${
+                        isDelete
+                          ? 'bg-[#FEF2F2]/55 hover:bg-[#FEE2E2]/70'
+                          : isEdit
+                          ? 'bg-[#FFFBEB]/55 hover:bg-[#FEF3C7]/65'
+                          : 'bg-white hover:bg-[#F0FDFA]'
+                      }`}
+                    >
                       <td className="py-3 px-4 font-mono tabular-nums text-[#334155] whitespace-nowrap" dir="ltr">
                         {formatDdMmYy(log.gmt3Date)} {log.gmt3Time}
                       </td>

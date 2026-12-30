@@ -495,16 +495,18 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
       )}
 
       {/* Section Submenu Tabs (All Floors / Table List / Activity Review) & Filters */}
-      <div className="rounded-xl bg-white border border-[#E2E8F0] p-4 space-y-3">
+      <div className="rounded-xl bg-white border border-[#BBDAD8] shadow-xs p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div role="tablist" aria-label={t('navRooms')} className="inline-flex items-center gap-1 rounded-lg bg-[#E2E8F0]/70 p-1">
+          <div role="tablist" aria-label={t('navRooms')} className="inline-flex items-center gap-1 rounded-lg bg-[#E6F4F1] p-1">
             <button
               type="button"
               role="tab"
               aria-selected={viewMode === 'floors'}
               onClick={() => setViewMode('floors')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
-                viewMode === 'floors' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                viewMode === 'floors'
+                  ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
+                  : 'text-[#0F5257] hover:bg-white/60'
               }`}
             >
               <Grid3X3 className="w-3.5 h-3.5" />
@@ -515,8 +517,10 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
               role="tab"
               aria-selected={viewMode === 'table'}
               onClick={() => setViewMode('table')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
-                viewMode === 'table' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                viewMode === 'table'
+                  ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
+                  : 'text-[#0F5257] hover:bg-white/60'
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -527,8 +531,10 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
               role="tab"
               aria-selected={viewMode === 'activity'}
               onClick={() => setViewMode('activity')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
-                viewMode === 'activity' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                viewMode === 'activity'
+                  ? 'bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
+                  : 'text-[#0F5257] hover:bg-white/60'
               }`}
             >
               <History className="w-3.5 h-3.5" />
@@ -536,25 +542,25 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
             </button>
           </div>
 
-          <p className="text-xs text-[#64748B] tabular-nums">
+          <p className="text-xs font-medium text-[#0F766E] tabular-nums">
             {selectedHotel === HotelId.ROYAL_MAJESTIC ? t('rowsPerFloorRM') : t('rowsPerFloorAM')}
           </p>
         </div>
 
         {viewMode !== 'activity' && (
-          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#F1F5F9]">
+          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#E6F4F1]">
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-4 h-4 text-[#94A3B8] absolute start-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#0F766E] absolute start-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('roomSearchPlaceholder')}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white ps-9 pe-3 py-2 text-xs text-[#0F172A]"
+                className="w-full rounded-lg border border-[#BBDAD8] bg-[#F4FBFB] ps-9 pe-3 py-2 text-xs text-[#0F172A] focus:border-[#0F766E] focus:bg-white focus:outline-none"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('allRoomStatuses')}>
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#E6F4F1] p-1" role="group" aria-label={t('allRoomStatuses')}>
               {(
                 [
                   { id: 'ALL', label: t('all') },
@@ -566,8 +572,10 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                   key={opt.id}
                   type="button"
                   onClick={() => setStatusFilter(opt.id)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                    statusFilter === opt.id ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+                    statusFilter === opt.id
+                      ? 'bg-[#0F766E] text-white shadow-xs'
+                      : 'text-[#0F5257] hover:bg-white/60'
                   }`}
                 >
                   {opt.label}
@@ -575,7 +583,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('allBuffetTypes')}>
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#E6F4F1] p-1" role="group" aria-label={t('allBuffetTypes')}>
               {(
                 [
                   { id: 'ALL', label: t('allBuffets') },
@@ -587,14 +595,14 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                   key={opt.id}
                   type="button"
                   onClick={() => setBuffetFilter(opt.id)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
                     buffetFilter === opt.id
                       ? opt.id === BuffetType.INDONESIAN
-                        ? 'bg-[#16A34A] text-white'
+                        ? 'bg-[#059669] text-white shadow-xs'
                         : opt.id === BuffetType.ARABIC
-                        ? 'bg-[#2563EB] text-white'
-                        : 'bg-white text-[#0F172A] shadow-xs'
-                      : 'text-[#475569] hover:text-[#0F172A]'
+                        ? 'bg-[#2563EB] text-white shadow-xs'
+                        : 'bg-[#0F766E] text-white shadow-xs'
+                      : 'text-[#0F5257] hover:bg-white/60'
                   }`}
                 >
                   {opt.label}
@@ -621,21 +629,21 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
       ) : viewMode === 'floors' ? (
         <div className="space-y-4" data-testid="all-floors-list">
           {/* Compact Color Legend */}
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-xs text-[#475569]">
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <span className="w-3 h-3 rounded-sm bg-[#DCFCE7] border border-[#22C55E]" />
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-white/85 border border-[#BBDAD8] px-4 py-2.5 text-xs text-[#0F172A]">
+            <span className="inline-flex items-center gap-2 font-semibold text-[#065F46]">
+              <span className="w-3.5 h-3.5 rounded-sm bg-gradient-to-br from-[#D1FAE5] to-[#6EE7B7] border border-[#10B981]" />
               {t('indonesianBuffet')}
             </span>
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <span className="w-3 h-3 rounded-sm bg-[#DBEAFE] border border-[#3B82F6]" />
+            <span className="inline-flex items-center gap-2 font-semibold text-[#1E40AF]">
+              <span className="w-3.5 h-3.5 rounded-sm bg-gradient-to-br from-[#DBEAFE] to-[#93C5FD] border border-[#3B82F6]" />
               {t('arabicBuffet')}
             </span>
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <span className="w-3 h-3 rounded-sm bg-[#FEF3C7] border border-[#F59E0B]" />
+            <span className="inline-flex items-center gap-2 font-semibold text-[#92400E]">
+              <span className="w-3.5 h-3.5 rounded-sm bg-gradient-to-br from-[#FEF3C7] to-[#FCD34D] border border-[#F59E0B]" />
               {t('outToday')}
             </span>
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <span className="w-3 h-3 rounded-sm bg-[#F8FAFC] border border-[#CBD5E1]" />
+            <span className="inline-flex items-center gap-2 font-semibold text-[#0369A1]">
+              <span className="w-3.5 h-3.5 rounded-sm bg-gradient-to-br from-[#E0F2FE] to-[#BAE6FD] border border-[#38BDF8]" />
               {t('emptyVacant')}
             </span>
           </div>
@@ -644,19 +652,19 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
             <section
               key={section.floor}
               data-testid={`floor-section-${section.floor}`}
-              className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden"
+              className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden"
             >
-              <div className="px-4 py-2.5 bg-gradient-to-r from-[#F8FAFC] to-[#F1F5F9] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+              <div className="px-4 py-2.5 bg-gradient-to-r from-[#0F766E] via-[#0E7490] to-[#0369A1] text-white flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <h3 className="text-sm font-semibold text-[#0F172A]">{t('floorN', { n: section.floor })}</h3>
-                  <span className="text-xs text-[#64748B] tabular-nums">
+                  <h3 className="text-sm font-bold text-white">{t('floorN', { n: section.floor })}</h3>
+                  <span className="text-xs text-cyan-100 tabular-nums">
                     <span className="font-mono inline-block" dir="ltr">
                       {section.firstRoom}–{section.lastRoom}
                     </span>{' '}
                     ({t('roomsCount', { n: section.totalOnFloor })})
                   </span>
                 </div>
-                <span className="text-xs font-semibold tabular-nums text-[#065F46]">
+                <span className="text-xs font-semibold tabular-nums text-emerald-100">
                   {t('floorCheckedInEmpty', {
                     ci: section.checkedInOnFloor,
                     empty: section.totalOnFloor - section.checkedInOnFloor,
@@ -664,7 +672,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                 </span>
               </div>
 
-              <div className="p-3 space-y-2 overflow-x-auto">
+              <div className="p-3 space-y-2 overflow-x-auto bg-gradient-to-b from-[#F4FBFB] to-[#FFFFFF]">
                 {section.rows.map((rowRooms, rowIdx) => (
                   <div
                     key={rowIdx}
@@ -676,32 +684,32 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                       const isOutToday = isCheckedIn && room.checkOutDate === today;
                       const isIndo = isCheckedIn && room.buffetType === BuffetType.INDONESIAN;
                       const cardColor = !isCheckedIn
-                        ? 'bg-[#F8FAFC] border-[#CBD5E1] hover:border-[#0284C7] hover:bg-[#F0F9FF]'
+                        ? 'bg-gradient-to-br from-[#F0F9FF] to-[#E0F2FE] border-[#7DD3FC] hover:from-[#E0F2FE] hover:to-[#BAE6FD] hover:border-[#0284C7]'
                         : isOutToday
-                        ? 'bg-[#FEF3C7] border-[#F59E0B] hover:border-[#B45309] shadow-xs'
+                        ? 'bg-gradient-to-br from-[#FEF3C7] to-[#FDE68A] border-[#F59E0B] hover:border-[#B45309] shadow-xs'
                         : isIndo
-                        ? 'bg-[#DCFCE7] border-[#22C55E] hover:border-[#15803D] shadow-xs'
-                        : 'bg-[#DBEAFE] border-[#3B82F6] hover:border-[#1D4ED8] shadow-xs';
+                        ? 'bg-gradient-to-br from-[#D1FAE5] to-[#A7F3D0] border-[#10B981] hover:border-[#047857] shadow-xs'
+                        : 'bg-gradient-to-br from-[#DBEAFE] to-[#BFDBFE] border-[#3B82F6] hover:border-[#1D4ED8] shadow-xs';
                       const numColor = !isCheckedIn
-                        ? 'text-[#334155]'
+                        ? 'text-[#0C4A6E]'
                         : isOutToday
                         ? 'text-[#78350F]'
                         : isIndo
-                        ? 'text-[#14532D]'
+                        ? 'text-[#064E3B]'
                         : 'text-[#1E3A8A]';
                       const subColor = !isCheckedIn
-                        ? 'text-[#64748B]'
+                        ? 'text-[#0369A1]'
                         : isOutToday
                         ? 'text-[#92400E]'
                         : isIndo
-                        ? 'text-[#166534]'
+                        ? 'text-[#065F46]'
                         : 'text-[#1D4ED8]';
                       return (
                         <button
                           key={room.id}
                           type="button"
                           onClick={() => openRoomModal(room)}
-                          className={`text-start rounded-lg border px-2.5 py-2 transition-all flex flex-col justify-between min-h-[82px] ${cardColor}`}
+                          className={`text-start rounded-lg border px-2.5 py-2 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[82px] ${cardColor}`}
                         >
                           <div className="flex items-center justify-between gap-1">
                             <span className={`font-mono text-xs font-bold tabular-nums ${numColor}`} dir="ltr">
@@ -717,7 +725,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                               <p className={`text-[11px] font-semibold truncate ${numColor}`}>
                                 {nationalityLabel(room.nationality)}
                               </p>
-                              <p className={`text-[10px] font-medium truncate ${subColor}`}>
+                              <p className={`text-[10px] font-semibold truncate ${subColor}`}>
                                 {isOutToday
                                   ? t('outToday')
                                   : isIndo
@@ -727,7 +735,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                               </p>
                             </div>
                           ) : (
-                            <p className="mt-1 text-[10px] font-medium text-[#64748B]">{t('checkInAction')}</p>
+                            <p className="mt-1 text-[10px] font-semibold text-[#0284C7]">{t('checkInAction')}</p>
                           )}
                         </button>
                       );
@@ -739,48 +747,50 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
           ))}
         </div>
       ) : (
-        <div className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden">
+        <div className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
                 <tr>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('room')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('status')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('nationality')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('buffet')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('pax')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('checkInDdMmYy')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('primarySerial')}</th>
-                  <th className="py-2.5 px-4 font-medium text-end">{t('actions')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('room')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('status')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('nationality')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('buffet')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('pax')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('checkInDdMmYy')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('primarySerial')}</th>
+                  <th className="py-3 px-4 font-semibold text-end">{t('actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
-                {filteredRooms.map((room) => {
+              <tbody className="divide-y divide-[#E6F4F1]">
+                {filteredRooms.map((room, idx) => {
                   const isCi = room.status === RoomStatus.CHECKED_IN;
                   const isOut = isCi && room.checkOutDate === today;
                   const isIndo = isCi && room.buffetType === BuffetType.INDONESIAN;
                   const rowBg = !isCi
-                    ? 'hover:bg-[#F8FAFC]'
+                    ? idx % 2 === 0
+                      ? 'bg-[#F0F9FF]/55 hover:bg-[#E0F2FE]/80'
+                      : 'bg-white hover:bg-[#E0F2FE]/80'
                     : isOut
-                    ? 'bg-[#FEF3C7]/45 hover:bg-[#FEF3C7]/75'
+                    ? 'bg-[#FEF3C7]/65 hover:bg-[#FDE68A]/75'
                     : isIndo
-                    ? 'bg-[#DCFCE7]/40 hover:bg-[#DCFCE7]/70'
-                    : 'bg-[#DBEAFE]/40 hover:bg-[#DBEAFE]/70';
+                    ? 'bg-[#D1FAE5]/55 hover:bg-[#A7F3D0]/65'
+                    : 'bg-[#DBEAFE]/55 hover:bg-[#BFDBFE]/65';
                   return (
-                  <tr key={room.id} className={rowBg}>
+                  <tr key={room.id} className={`transition-colors ${rowBg}`}>
                     <td className="py-2.5 px-4 font-mono font-bold text-[#0F172A] tabular-nums" dir="ltr">
                       {room.roomNumber}
                     </td>
                     <td className="py-2.5 px-4 whitespace-nowrap">
                       <span
-                        className={`font-semibold ${
-                          isOut ? 'text-[#B45309]' : isIndo ? 'text-[#15803D]' : isCi ? 'text-[#1D4ED8]' : 'text-[#64748B]'
+                        className={`font-bold ${
+                          isOut ? 'text-[#B45309]' : isIndo ? 'text-[#047857]' : isCi ? 'text-[#1D4ED8]' : 'text-[#0369A1]'
                         }`}
                       >
                         {isOut ? t('outToday') : isCi ? t('checkedIn') : t('empty')}
                       </span>
                     </td>
-                    <td className="py-2.5 px-4 text-[#0F172A]">
+                    <td className="py-2.5 px-4 text-[#0F172A] font-medium">
                       {room.nationality ? nationalityLabel(room.nationality) : '—'}
                     </td>
                     <td className="py-2.5 px-4 font-medium text-[#334155]">

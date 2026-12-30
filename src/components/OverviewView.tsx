@@ -74,35 +74,45 @@ export function OverviewView({ clockMs, onNavigate }: OverviewViewProps) {
   return (
     <div className="space-y-5">
       {/* Shift Schedule Strip */}
-      <section className="rounded-xl bg-white border border-[#E2E8F0] px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <section className="rounded-xl bg-gradient-to-r from-[#064E3B] via-[#0F766E] to-[#0369A1] text-white p-5 shadow-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#64748B]">{t('restaurantSchedule')}</p>
-          <h2 className="mt-1 text-lg font-semibold text-[#0F172A]">
+          <p className="text-xs font-medium text-emerald-100/90">{t('restaurantSchedule')}</p>
+          <h2 className="mt-1 text-lg font-bold text-white">
             {activeShift ? t('shiftCurrentlyOpen', { shift: shiftLabel(activeShift) }) : t('betweenDiningShifts')}
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4">
           {SHIFTS.map((shift) => {
             const isCurrent = activeShift === shift.id;
             const approvedCount = data.hotels.reduce(
               (sum, h) => sum + (h.shiftBreakdown[shift.id]?.pax ?? 0),
               0
             );
+            const shiftAccent =
+              shift.id === 'BREAKFAST'
+                ? isCurrent
+                  ? 'bg-[#FEF3C7] border-[#F59E0B] text-[#78350F] shadow-sm'
+                  : 'bg-white/14 border-white/25 text-white'
+                : shift.id === 'LUNCH'
+                ? isCurrent
+                  ? 'bg-[#D1FAE5] border-[#10B981] text-[#064E3B] shadow-sm'
+                  : 'bg-white/14 border-white/25 text-white'
+                : isCurrent
+                ? 'bg-[#DBEAFE] border-[#3B82F6] text-[#1E3A8A] shadow-sm'
+                : 'bg-white/14 border-white/25 text-white';
             return (
               <div
                 key={shift.id}
-                className={`rounded-lg px-4 py-2.5 border ${
-                  isCurrent ? 'border-[#A7F3D0] bg-[#ECFDF5]' : 'border-[#E2E8F0] bg-[#F8FAFC]'
-                }`}
+                className={`rounded-xl px-4 py-2.5 border transition-all ${shiftAccent}`}
               >
-                <p className={`text-xs font-semibold ${isCurrent ? 'text-[#065F46]' : 'text-[#334155]'}`}>
+                <p className="text-xs font-bold">
                   {shiftLabel(shift.id)}
                 </p>
-                <p dir="ltr" className="mt-0.5 font-mono text-xs text-[#475569] tabular-nums">
+                <p dir="ltr" className={`mt-0.5 font-mono text-xs tabular-nums ${isCurrent ? 'opacity-80' : 'text-white/80'}`}>
                   {shift.displayRange}
                 </p>
-                <p className="mt-1 text-[11px] text-[#64748B] tabular-nums">
+                <p className={`mt-1 text-[11px] font-medium tabular-nums ${isCurrent ? 'opacity-90' : 'text-emerald-100'}`}>
                   {t('guestsEnteredToday', { n: approvedCount })}
                 </p>
               </div>
@@ -113,32 +123,32 @@ export function OverviewView({ clockMs, onNavigate }: OverviewViewProps) {
 
       {/* Summary KPI Row */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl bg-white border border-[#E2E8F0] p-5">
-          <p className="text-xs text-[#64748B]">{t('occupiedRooms')}</p>
-          <p className="mt-2 text-2xl font-semibold text-[#0F172A] tabular-nums">
-            {totalCheckedIn} <span className="text-sm font-normal text-[#64748B]">/ {totalRooms}</span>
+        <div className="rounded-xl bg-gradient-to-br from-[#CCFBF1] to-[#E0F2FE] border border-[#5EEAD4] p-5 shadow-xs">
+          <p className="text-xs font-semibold text-[#0F766E]">{t('occupiedRooms')}</p>
+          <p className="mt-2 text-2xl font-bold text-[#0F172A] tabular-nums">
+            {totalCheckedIn} <span className="text-sm font-medium text-[#0F766E]">/ {totalRooms}</span>
           </p>
-          <p className="mt-1 text-xs text-[#64748B] tabular-nums">
+          <p className="mt-1 text-xs font-medium text-[#115E59] tabular-nums">
             {t('inHouseGuests', { n: totalIndonesian + totalArabic })}
           </p>
         </div>
 
-        <div className="rounded-xl bg-white border border-[#E2E8F0] p-5">
-          <p className="text-xs text-[#64748B]">{t('indonesianBuffet')}</p>
-          <p className="mt-2 text-2xl font-semibold text-[#0F766E] tabular-nums">{totalIndonesian}</p>
-          <p className="mt-1 text-xs text-[#64748B]">{t('activeRoomGuests')}</p>
+        <div className="rounded-xl bg-gradient-to-br from-[#D1FAE5] to-[#A7F3D0]/70 border border-[#34D399] p-5 shadow-xs">
+          <p className="text-xs font-semibold text-[#065F46]">{t('indonesianBuffet')}</p>
+          <p className="mt-2 text-2xl font-bold text-[#064E3B] tabular-nums">{totalIndonesian}</p>
+          <p className="mt-1 text-xs font-medium text-[#047857]">{t('activeRoomGuests')}</p>
         </div>
 
-        <div className="rounded-xl bg-white border border-[#E2E8F0] p-5">
-          <p className="text-xs text-[#64748B]">{t('arabicBuffet')}</p>
-          <p className="mt-2 text-2xl font-semibold text-[#92400E] tabular-nums">{totalArabic}</p>
-          <p className="mt-1 text-xs text-[#64748B]">{t('activeRoomGuests')}</p>
+        <div className="rounded-xl bg-gradient-to-br from-[#DBEAFE] to-[#BFDBFE]/75 border border-[#60A5FA] p-5 shadow-xs">
+          <p className="text-xs font-semibold text-[#1E40AF]">{t('arabicBuffet')}</p>
+          <p className="mt-2 text-2xl font-bold text-[#1E3A8A] tabular-nums">{totalArabic}</p>
+          <p className="mt-1 text-xs font-medium text-[#1D4ED8]">{t('activeRoomGuests')}</p>
         </div>
 
-        <div className="rounded-xl bg-white border border-[#E2E8F0] p-5">
-          <p className="text-xs text-[#64748B]">{t('enteredToday')}</p>
-          <p className="mt-2 text-2xl font-semibold text-[#065F46] tabular-nums">{totalApprovedPax}</p>
-          <p className="mt-1 text-xs text-[#64748B] tabular-nums">
+        <div className="rounded-xl bg-gradient-to-br from-[#FEF3C7] to-[#FDE68A]/75 border border-[#F59E0B] p-5 shadow-xs">
+          <p className="text-xs font-semibold text-[#92400E]">{t('enteredToday')}</p>
+          <p className="mt-2 text-2xl font-bold text-[#78350F] tabular-nums">{totalApprovedPax}</p>
+          <p className="mt-1 text-xs font-medium text-[#B45309] tabular-nums">
             {t('activeSpecialPasses', { n: totalSpecial })}
           </p>
         </div>
@@ -153,7 +163,7 @@ export function OverviewView({ clockMs, onNavigate }: OverviewViewProps) {
           return (
             <article
               key={hotel.hotelId}
-              className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden flex flex-col"
+              className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden flex flex-col"
             >
               <div className="relative h-48 bg-[#0F241D]">
                 {!brokenImages[hotel.hotelId] ? (
@@ -249,13 +259,13 @@ export function OverviewView({ clockMs, onNavigate }: OverviewViewProps) {
       </section>
 
       {/* Recent Scans Feed */}
-      <section className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E8F0]">
-          <h3 className="text-sm font-semibold text-[#0F172A]">{t('recentEntries')}</h3>
+      <section className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#D6E4E2] bg-gradient-to-r from-[#F0F9FF] to-[#ECFDF5]">
+          <h3 className="text-sm font-bold text-[#0F172A]">{t('recentEntries')}</h3>
           <button
             type="button"
             onClick={() => onNavigate('reports')}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#065F46] hover:underline whitespace-nowrap"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#064E3B] hover:underline whitespace-nowrap"
           >
             {t('fullReport')}
             <ArrowIcon className="w-3.5 h-3.5" />
@@ -267,20 +277,29 @@ export function OverviewView({ clockMs, onNavigate }: OverviewViewProps) {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-[#F8FAFC] text-[#64748B] border-b border-[#E2E8F0]">
+              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
                 <tr>
-                  <th className="py-2.5 px-5 font-medium text-start">{t('timeGmt3')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('hotel')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('pass')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('nationality')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('buffet')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('shift')}</th>
-                  <th className="py-2.5 px-5 font-medium text-end">{t('result')}</th>
+                  <th className="py-2.5 px-5 font-semibold text-start">{t('timeGmt3')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-start">{t('hotel')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-start">{t('pass')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-start">{t('nationality')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-start">{t('buffet')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-start">{t('shift')}</th>
+                  <th className="py-2.5 px-5 font-semibold text-end">{t('result')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
-                {data.recentScans.map((scan) => (
-                  <tr key={scan.id} className="hover:bg-[#F8FAFC]">
+              <tbody className="divide-y divide-[#E6F4F1]">
+                {data.recentScans.map((scan, idx) => (
+                  <tr
+                    key={scan.id}
+                    className={`transition-colors ${
+                      scan.result !== ScanResultStatus.APPROVED
+                        ? 'bg-[#FEF2F2]/60 hover:bg-[#FEE2E2]/70'
+                        : idx % 2 === 0
+                        ? 'bg-white hover:bg-[#F0FDFA]'
+                        : 'bg-[#F0F9FF]/45 hover:bg-[#E0F2FE]/60'
+                    }`}
+                  >
                     <td dir="ltr" className="py-3 px-5 font-mono text-[#334155] tabular-nums whitespace-nowrap text-start">
                       {scan.gmt3Time}
                     </td>

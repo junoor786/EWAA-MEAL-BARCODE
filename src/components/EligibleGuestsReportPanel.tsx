@@ -174,10 +174,10 @@ export function EligibleGuestsReportPanel({
                 key={opt.id}
                 type="button"
                 onClick={() => setMealFilter(opt.id)}
-                className={`px-3.5 py-2 rounded-lg border text-xs font-medium transition-colors ${
+                className={`px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors ${
                   mealFilter === opt.id
-                    ? 'border-[#065F46] bg-[#065F46] text-white'
-                    : 'border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F8FAFC]'
+                    ? 'border-[#0F766E] bg-gradient-to-r from-[#0F766E] to-[#0284C7] text-white shadow-xs'
+                    : 'border-[#BBDAD8] bg-[#F4FBFB] text-[#0F5257] hover:bg-[#E6F4F1]'
                 }`}
               >
                 {opt.label}
@@ -301,49 +301,49 @@ export function EligibleGuestsReportPanel({
       {/* KPI Row */}
       {summary && (
         <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] text-[#64748B]">{t('totalEligible')}</p>
-            <p className="mt-1 text-2xl font-semibold text-[#065F46] tabular-nums">{summary.totalEligibleGuests}</p>
-            <p className="text-[11px] text-[#64748B] tabular-nums">{t('entriesCount', { n: summary.totalRecords })}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#CCFBF1] to-[#E0F2FE] border border-[#5EEAD4] p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold text-[#0F766E]">{t('totalEligible')}</p>
+            <p className="mt-1 text-2xl font-bold text-[#0F172A] tabular-nums">{summary.totalEligibleGuests}</p>
+            <p className="text-[11px] font-medium text-[#115E59] tabular-nums">{t('entriesCount', { n: summary.totalRecords })}</p>
           </div>
-          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] text-[#64748B]">{t('roomGuests')}</p>
-            <p className="mt-1 text-xl font-semibold text-[#0F172A] tabular-nums">{summary.roomGuests}</p>
-            <p className="text-[11px] text-[#64748B] tabular-nums">{t('roomsCountSmall', { n: summary.roomCount })}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#E0F2FE] to-[#BAE6FD]/65 border border-[#38BDF8] p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold text-[#0369A1]">{t('roomGuests')}</p>
+            <p className="mt-1 text-xl font-bold text-[#0C4A6E] tabular-nums">{summary.roomGuests}</p>
+            <p className="text-[11px] font-medium text-[#0284C7] tabular-nums">{t('roomsCountSmall', { n: summary.roomCount })}</p>
           </div>
-          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] text-[#64748B]">{t('specialPasses')}</p>
-            <p className="mt-1 text-xl font-semibold text-[#0F172A] tabular-nums">{summary.specialGuests}</p>
-            <p className="text-[11px] text-[#64748B] tabular-nums">{t('batchesCount', { n: summary.specialCount })}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#FEF3C7] to-[#FDE68A]/70 border border-[#F59E0B] p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold text-[#92400E]">{t('specialPasses')}</p>
+            <p className="mt-1 text-xl font-bold text-[#78350F] tabular-nums">{summary.specialGuests}</p>
+            <p className="text-[11px] font-medium text-[#B45309] tabular-nums">{t('batchesCount', { n: summary.specialCount })}</p>
           </div>
-          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] text-[#64748B]">{t('indonesianBuffet')}</p>
-            <p className="mt-1 text-xl font-semibold text-[#0F766E] tabular-nums">{summary.indonesianGuests}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#D1FAE5] to-[#A7F3D0]/70 border border-[#34D399] p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold text-[#065F46]">{t('indonesianBuffet')}</p>
+            <p className="mt-1 text-xl font-bold text-[#064E3B] tabular-nums">{summary.indonesianGuests}</p>
           </div>
-          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] text-[#64748B]">{t('arabicBuffet')}</p>
-            <p className="mt-1 text-xl font-semibold text-[#92400E] tabular-nums">{summary.arabicGuests}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#DBEAFE] to-[#BFDBFE]/75 border border-[#60A5FA] p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold text-[#1E40AF]">{t('arabicBuffet')}</p>
+            <p className="mt-1 text-xl font-bold text-[#1E3A8A] tabular-nums">{summary.arabicGuests}</p>
           </div>
-          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] text-[#64748B]">{t('byMealBLD')}</p>
-            <p className="mt-1 text-sm font-semibold text-[#0F172A] tabular-nums" dir="ltr">
+          <div className="rounded-xl bg-gradient-to-br from-[#EEF2FF] to-[#E0E7FF] border border-[#A5B4FC] p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold text-[#3730A3]">{t('byMealBLD')}</p>
+            <p className="mt-1 text-sm font-bold text-[#1E1B4B] tabular-nums" dir="ltr">
               {summary.breakfastGuests} / {summary.lunchGuests} / {summary.dinnerGuests}
             </p>
-            <p className="text-[11px] text-[#64748B]">{t('eligiblePax')}</p>
+            <p className="text-[11px] font-medium text-[#4338CA]">{t('eligiblePax')}</p>
           </div>
         </div>
       )}
 
       {/* Table Preview */}
-      <div className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden">
-        <div className="px-5 py-3 border-b border-[#E2E8F0] flex items-center justify-between">
-          <h4 className="text-sm font-semibold text-[#0F172A]">
+      <div className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden">
+        <div className="px-5 py-3 border-b border-[#D6E4E2] bg-gradient-to-r from-[#F0F9FF] to-[#ECFDF5] flex items-center justify-between">
+          <h4 className="text-sm font-bold text-[#0F172A]">
             {t('eligibleListHeading', {
               meal: mealFilter === 'ALL' ? t('allMeals') : shiftLabel(mealFilter),
               d: formatDdMmYy(dateFilter),
             })}
           </h4>
-          <span className="text-xs text-[#64748B] tabular-nums">
+          <span className="text-xs font-semibold text-[#0F766E] tabular-nums">
             {t('rowsCount', { n: data?.rows.length ?? 0 })}
           </span>
         </div>
@@ -357,29 +357,40 @@ export function EligibleGuestsReportPanel({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
                 <tr>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('hotel')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('roomPassCol')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('buffet')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('nationality')}</th>
-                  <th className="py-2.5 px-4 font-medium text-end">{t('pax')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('checkIn')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('checkOut')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('mealEligible')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('barcodesCol')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-start">{t('hotel')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-start">{t('roomPassCol')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-start">{t('buffet')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-start">{t('nationality')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-end">{t('pax')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-start">{t('checkIn')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-start">{t('checkOut')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-start">{t('mealEligible')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-start">{t('barcodesCol')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
-                {data.rows.map((r) => (
-                  <tr key={r.id} className="hover:bg-[#F8FAFC]">
-                    <td className="py-2.5 px-4 text-[#475569] whitespace-nowrap">
+              <tbody className="divide-y divide-[#E6F4F1]">
+                {data.rows.map((r) => {
+                  const isIndoRow = r.buffetType === BuffetType.INDONESIAN;
+                  return (
+                  <tr
+                    key={r.id}
+                    className={`transition-colors ${
+                      isIndoRow
+                        ? 'bg-[#ECFDF5]/55 hover:bg-[#D1FAE5]/65'
+                        : 'bg-[#EFF6FF]/55 hover:bg-[#DBEAFE]/65'
+                    }`}
+                  >
+                    <td className="py-2.5 px-4 text-[#334155] whitespace-nowrap">
                       {hotelShortName(r.hotelId)}
                     </td>
-                    <td className="py-2.5 px-4 font-semibold text-[#0F172A] whitespace-nowrap">{r.label}</td>
-                    <td className="py-2.5 px-4 text-[#334155] whitespace-nowrap">{buffetLabel(r.buffetType)}</td>
-                    <td className="py-2.5 px-4 text-[#0F172A] whitespace-nowrap">{nationalityLabel(r.nationality)}</td>
-                    <td className="py-2.5 px-4 text-end font-semibold tabular-nums text-[#065F46]">{r.paxCount}</td>
+                    <td className="py-2.5 px-4 font-bold text-[#0F172A] whitespace-nowrap">{r.label}</td>
+                    <td className={`py-2.5 px-4 font-semibold whitespace-nowrap ${isIndoRow ? 'text-[#047857]' : 'text-[#1D4ED8]'}`}>
+                      {buffetLabel(r.buffetType)}
+                    </td>
+                    <td className="py-2.5 px-4 text-[#0F172A] font-medium whitespace-nowrap">{nationalityLabel(r.nationality)}</td>
+                    <td className="py-2.5 px-4 text-end font-bold tabular-nums text-[#0F766E]">{r.paxCount}</td>
                     <td className="py-2.5 px-4 font-mono text-[11px] tabular-nums text-[#475569] whitespace-nowrap" dir="ltr">
                       {formatDdMmYy(r.checkInDate)}
                     </td>
@@ -398,7 +409,8 @@ export function EligibleGuestsReportPanel({
                       {r.barcodes.join(', ')}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

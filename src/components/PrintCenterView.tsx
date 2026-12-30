@@ -3,7 +3,7 @@ import { Printer, Search, Trash2 } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatDdMmYy, getGuestAllowedShifts, HOTEL_LIST } from '../lib/hotel';
 import { useI18n } from '../lib/i18n';
-import { HotelId, PrintRecord, UserPublic, UserRole } from '../lib/types';
+import { BuffetType, HotelId, PrintRecord, UserPublic, UserRole } from '../lib/types';
 import { PrintBarcodeModal, PrintableStickerItem } from './PrintBarcodeModal';
 
 interface PrintCenterViewProps {
@@ -298,42 +298,43 @@ export function PrintCenterView({ user, sourceType, initialHotelId }: PrintCente
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
                 <tr>
-                  <th className="py-2.5 px-4 w-10">
+                  <th className="py-3 px-4 w-10">
                     <input
                       type="checkbox"
                       aria-label="Select all visible print records"
                       checked={selectedIds.size === records.length && records.length > 0}
                       onChange={selectAllVisible}
-                      className="rounded border-[#CBD5E1] text-[#065F46]"
+                      className="rounded border-white/60 text-[#059669]"
                     />
                   </th>
-                  <th className="py-2.5 px-3 font-medium text-start">
+                  <th className="py-3 px-3 font-semibold text-start">
                     {sourceType === 'ROOM' ? t('room') : t('specialPassCol')}
                   </th>
-                  <th className="py-2.5 px-3 font-medium text-start">{t('hotel')}</th>
-                  <th className="py-2.5 px-3 font-medium text-start">{t('buffet')} / {t('nationality')}</th>
-                  <th className="py-2.5 px-3 font-medium text-start">{t('checkIn')} (ddmmyy)</th>
-                  <th className="py-2.5 px-3 font-medium text-start">{t('barcodesNewestTop')}</th>
-                  <th className="py-2.5 px-3 font-medium text-start">{t('printed')}</th>
-                  <th className="py-2.5 px-3 font-medium text-start">{t('createdGmt3')}</th>
-                  <th className="py-2.5 px-4 font-medium text-end">{t('actions')}</th>
+                  <th className="py-3 px-3 font-semibold text-start">{t('hotel')}</th>
+                  <th className="py-3 px-3 font-semibold text-start">{t('buffet')} / {t('nationality')}</th>
+                  <th className="py-3 px-3 font-semibold text-start">{t('checkIn')} (ddmmyy)</th>
+                  <th className="py-3 px-3 font-semibold text-start">{t('barcodesNewestTop')}</th>
+                  <th className="py-3 px-3 font-semibold text-start">{t('printed')}</th>
+                  <th className="py-3 px-3 font-semibold text-start">{t('createdGmt3')}</th>
+                  <th className="py-3 px-4 font-semibold text-end">{t('actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
+              <tbody className="divide-y divide-[#E6F4F1]">
                 {records.map((pr, idx) => {
                   const checked = selectedIds.has(pr.id);
+                  const isIndoRow = pr.buffetType === BuffetType.INDONESIAN;
                   return (
                     <tr
                       key={pr.id}
-                      className={
+                      className={`transition-colors ${
                         checked
-                          ? 'bg-[#ECFDF5]/60'
-                          : idx === 0 && pr.printCount === 0
-                          ? 'bg-[#F8FAFC]/80 hover:bg-[#F1F5F9]'
-                          : 'hover:bg-[#F8FAFC]'
-                      }
+                          ? 'bg-[#CCFBF1]/80 hover:bg-[#99F6E4]/75'
+                          : isIndoRow
+                          ? 'bg-[#ECFDF5]/55 hover:bg-[#D1FAE5]/65'
+                          : 'bg-[#EFF6FF]/55 hover:bg-[#DBEAFE]/65'
+                      } ${idx === 0 && pr.printCount === 0 ? 'font-medium' : ''}`}
                     >
                       <td className="py-3 px-4">
                         <input

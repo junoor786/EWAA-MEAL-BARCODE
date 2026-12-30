@@ -310,22 +310,22 @@ export function UsersView({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
                 <tr>
-                  <th className="py-2.5 px-5 font-medium text-start">{t('username')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('displayName')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('role')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('assignedHotels')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('status')}</th>
-                  <th className="py-2.5 px-5 font-medium text-end">{t('actions')}</th>
+                  <th className="py-3 px-5 font-semibold text-start">{t('username')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('displayName')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('role')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('assignedHotels')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('status')}</th>
+                  <th className="py-3 px-5 font-semibold text-end">{t('actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
-                {users.map((u) => {
+              <tbody className="divide-y divide-[#E6F4F1]">
+                {users.map((u, idx) => {
                   const isProtected = u.isSystemProtected || isProtectedAdminUsername(u.username);
                   const isSelf = u.id === currentUser.id;
                   return (
-                    <tr key={u.id} className="hover:bg-[#F8FAFC]">
+                    <tr key={u.id} className={idx % 2 === 0 ? 'bg-white hover:bg-[#F0FDFA]' : 'bg-[#F0F9FF]/45 hover:bg-[#E0F2FE]/60'}>
                       <td className="py-3 px-5 font-mono font-semibold text-[#0F172A] whitespace-nowrap text-start" dir="ltr">
                         {u.username}
                       </td>

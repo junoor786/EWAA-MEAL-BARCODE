@@ -34,7 +34,7 @@ export function RoomOccupancyChart({
   return (
     <section
       aria-label={t('roomStatusOverview')}
-      className="rounded-xl bg-white border border-[#E2E8F0] p-4 sm:p-5 flex flex-col md:flex-row items-center gap-6"
+      className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm p-4 sm:p-5 flex flex-col md:flex-row items-center gap-6"
     >
       {/* Donut / Pie Chart */}
       <div className="relative w-32 h-32 shrink-0">
@@ -44,7 +44,7 @@ export function RoomOccupancyChart({
             cy="66"
             r={radius}
             fill="none"
-            stroke="#E2E8F0"
+            stroke="#BAE6FD"
             strokeWidth="16"
           />
           {indonesianRooms > 0 && (
@@ -53,7 +53,7 @@ export function RoomOccupancyChart({
               cy="66"
               r={radius}
               fill="none"
-              stroke="#16A34A"
+              stroke="#10B981"
               strokeWidth="16"
               strokeDasharray={`${indoLen} ${circumference}`}
               strokeDashoffset={0}
@@ -83,7 +83,7 @@ export function RoomOccupancyChart({
               cy="66"
               r={radius}
               fill="none"
-              stroke="#CBD5E1"
+              stroke="#7DD3FC"
               strokeWidth="16"
               strokeDasharray={`${vacantLen} ${circumference}`}
               strokeDashoffset={-(indoLen + arabicLen)}
@@ -94,10 +94,10 @@ export function RoomOccupancyChart({
           )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-          <span className="text-xl font-bold text-[#0F172A] tabular-nums leading-none">
+          <span className="text-xl font-bold text-[#0F766E] tabular-nums leading-none">
             {pctFilled}%
           </span>
-          <span className="mt-1 text-[10px] font-medium text-[#64748B]">
+          <span className="mt-1 text-[10px] font-semibold text-[#0C4A6E]">
             {t('occupancyRate')}
           </span>
         </div>
@@ -106,47 +106,35 @@ export function RoomOccupancyChart({
       {/* Clear Numeric Breakdown */}
       <div className="flex-1 w-full space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[#0F172A]">{t('roomStatusOverview')}</h3>
-          <p className="text-xs text-[#64748B] tabular-nums">
+          <h3 className="text-sm font-bold text-[#0F172A]">{t('roomStatusOverview')}</h3>
+          <p className="text-xs font-semibold text-[#0F766E] tabular-nums">
             {filledRooms} / {totalRooms} {t('filledRooms')}
           </p>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-lg bg-[#DCFCE7]/60 border border-[#86EFAC] px-3.5 py-2.5">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] shrink-0" />
-              <span className="text-[11px] font-medium text-[#14532D] truncate">{t('indonesianBuffet')}</span>
-            </div>
-            <p className="mt-1 text-xl font-bold text-[#14532D] tabular-nums">{indonesianRooms}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#D1FAE5] to-[#A7F3D0]/80 border border-[#34D399] px-3.5 py-2.5">
+            <p className="text-[11px] font-semibold text-[#065F46] truncate">{t('indonesianBuffet')}</p>
+            <p className="mt-1 text-2xl font-bold text-[#064E3B] tabular-nums">{indonesianRooms}</p>
           </div>
 
-          <div className="rounded-lg bg-[#DBEAFE]/60 border border-[#93C5FD] px-3.5 py-2.5">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB] shrink-0" />
-              <span className="text-[11px] font-medium text-[#1E3A8A] truncate">{t('arabicBuffet')}</span>
-            </div>
-            <p className="mt-1 text-xl font-bold text-[#1E3A8A] tabular-nums">{arabicRooms}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#DBEAFE] to-[#BFDBFE]/80 border border-[#60A5FA] px-3.5 py-2.5">
+            <p className="text-[11px] font-semibold text-[#1E40AF] truncate">{t('arabicBuffet')}</p>
+            <p className="mt-1 text-2xl font-bold text-[#1E3A8A] tabular-nums">{arabicRooms}</p>
           </div>
 
-          <div className="rounded-lg bg-[#FEF3C7]/70 border border-[#FCD34D] px-3.5 py-2.5">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#D97706] shrink-0" />
-              <span className="text-[11px] font-medium text-[#78350F] truncate">{t('outToday')}</span>
-            </div>
-            <p className="mt-1 text-xl font-bold text-[#78350F] tabular-nums">{outTodayRooms}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#FEF3C7] to-[#FDE68A]/85 border border-[#F59E0B] px-3.5 py-2.5">
+            <p className="text-[11px] font-semibold text-[#92400E] truncate">{t('outToday')}</p>
+            <p className="mt-1 text-2xl font-bold text-[#78350F] tabular-nums">{outTodayRooms}</p>
           </div>
 
-          <div className="rounded-lg bg-[#F1F5F9] border border-[#CBD5E1] px-3.5 py-2.5">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#94A3B8] shrink-0" />
-              <span className="text-[11px] font-medium text-[#334155] truncate">{t('remainingRooms')}</span>
-            </div>
-            <p className="mt-1 text-xl font-bold text-[#0F172A] tabular-nums">{vacantRooms}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#E0F2FE] to-[#BAE6FD]/80 border border-[#38BDF8] px-3.5 py-2.5">
+            <p className="text-[11px] font-semibold text-[#0369A1] truncate">{t('remainingRooms')}</p>
+            <p className="mt-1 text-2xl font-bold text-[#0C4A6E] tabular-nums">{vacantRooms}</p>
           </div>
         </div>
 
-        <p className="text-[11px] text-[#64748B] leading-relaxed">
+        <p className="text-[11px] text-[#475569] leading-relaxed">
           {t('mealRuleNote')}
         </p>
       </div>

@@ -141,19 +141,19 @@ export function AuditTrailView({ user }: AuditTrailViewProps) {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
                 <tr>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('exactTimeGmt3')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('actor')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('action')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('hotel')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('target')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('details')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('exactTimeGmt3')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('actor')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('action')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('hotel')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('target')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('details')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
-                {logs.map((log) => (
-                  <tr key={log.id} className="hover:bg-[#F8FAFC]">
+              <tbody className="divide-y divide-[#E6F4F1]">
+                {logs.map((log, idx) => (
+                  <tr key={log.id} className={idx % 2 === 0 ? 'bg-white hover:bg-[#F0FDFA]' : 'bg-[#F0F9FF]/45 hover:bg-[#E0F2FE]/60'}>
                     <td className="py-2.5 px-4 font-mono tabular-nums text-[#334155] whitespace-nowrap" dir="ltr">
                       {formatDdMmYy(log.gmt3Date)} {log.gmt3Time}
                     </td>

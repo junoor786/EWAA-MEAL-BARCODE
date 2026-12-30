@@ -128,7 +128,7 @@ export function DailyGuestSummaryPanel({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl bg-white border border-[#E2E8F0] p-4 space-y-4">
+      <div className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm p-4 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-[#0F172A]">{t('dailySummaryHeading')}</h3>
@@ -265,36 +265,36 @@ export function DailyGuestSummaryPanel({
 
       {totals && (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] text-[#64748B]">{t('daysInSummary')}</p>
-            <p className="mt-1 text-2xl font-semibold text-[#0F172A] tabular-nums">{totals.totalDays}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#CCFBF1] to-[#E0F2FE] border border-[#5EEAD4] p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold text-[#0F766E]">{t('daysInSummary')}</p>
+            <p className="mt-1 text-2xl font-bold text-[#0F172A] tabular-nums">{totals.totalDays}</p>
           </div>
-          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] text-[#64748B]">{t('eligibleGuestDays')}</p>
-            <p className="mt-1 text-2xl font-semibold text-[#0F172A] tabular-nums">{totals.sumEligibleGuestDays}</p>
-            <p className="text-[11px] text-[#64748B] tabular-nums">
+          <div className="rounded-xl bg-gradient-to-br from-[#E0F2FE] to-[#BAE6FD]/65 border border-[#38BDF8] p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold text-[#0369A1]">{t('eligibleGuestDays')}</p>
+            <p className="mt-1 text-2xl font-bold text-[#0C4A6E] tabular-nums">{totals.sumEligibleGuestDays}</p>
+            <p className="text-[11px] font-medium text-[#0284C7] tabular-nums">
               {t('roomSpecialSplit', { room: totals.sumRoomGuestDays, special: totals.sumSpecialGuestDays })}
             </p>
           </div>
-          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] text-[#64748B]">{t('totalMealSlotsLabel')}</p>
-            <p className="mt-1 text-2xl font-semibold text-[#334155] tabular-nums">{totals.sumMealSlotsEligible}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#EEF2FF] to-[#DBEAFE]/75 border border-[#60A5FA] p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold text-[#1E40AF]">{t('totalMealSlotsLabel')}</p>
+            <p className="mt-1 text-2xl font-bold text-[#1E3A8A] tabular-nums">{totals.sumMealSlotsEligible}</p>
           </div>
-          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] text-[#64748B]">{t('totalServedLabel')}</p>
-            <p className="mt-1 text-2xl font-semibold text-[#065F46] tabular-nums">{totals.sumServed}</p>
-            <p className="text-[11px] text-[#64748B] tabular-nums">{t('remainingLower', { n: totals.sumRemaining })}</p>
+          <div className="rounded-xl bg-gradient-to-br from-[#D1FAE5] to-[#A7F3D0]/70 border border-[#34D399] p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold text-[#065F46]">{t('totalServedLabel')}</p>
+            <p className="mt-1 text-2xl font-bold text-[#064E3B] tabular-nums">{totals.sumServed}</p>
+            <p className="text-[11px] font-medium text-[#047857] tabular-nums">{t('remainingLower', { n: totals.sumRemaining })}</p>
           </div>
-          <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] text-[#64748B]">{t('rejectedDuplicate')}</p>
-            <p className="mt-1 text-2xl font-semibold text-[#DC2626] tabular-nums" dir="ltr">
+          <div className="rounded-xl bg-gradient-to-br from-[#FEF2F2] to-[#FECACA]/70 border border-[#F87171] p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold text-[#991B1B]">{t('rejectedDuplicate')}</p>
+            <p className="mt-1 text-2xl font-bold text-[#B91C1C] tabular-nums" dir="ltr">
               {totals.sumRejected} / {totals.sumDuplicates}
             </p>
           </div>
         </div>
       )}
 
-      <div className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden">
+      <div className="rounded-xl bg-white border border-[#BBDAD8] shadow-sm overflow-hidden">
         {loading ? (
           <div className="p-8 text-center text-sm text-[#64748B]">{t('loadingDaily')}</div>
         ) : !data || data.days.length === 0 ? (
@@ -302,62 +302,71 @@ export function DailyGuestSummaryPanel({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
                 <tr>
-                  <th className="py-2.5 px-4 font-medium whitespace-nowrap text-start">{t('dateDdMmYy')}</th>
-                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('roomsCol')}</th>
-                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('roomPaxCol')}</th>
-                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('specialPasses')}</th>
-                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('eligible')}</th>
-                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('indoArabicCol')}</th>
-                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('breakfastSECol')}</th>
-                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('lunchSECol')}</th>
-                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('dinnerSECol')}</th>
-                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('served')}</th>
-                  <th className="py-2.5 px-3 font-medium text-end whitespace-nowrap">{t('remaining')}</th>
-                  <th className="py-2.5 px-4 font-medium text-end whitespace-nowrap">{t('actions')}</th>
+                  <th className="py-2.5 px-4 font-semibold whitespace-nowrap text-start">{t('dateDdMmYy')}</th>
+                  <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('roomsCol')}</th>
+                  <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('roomPaxCol')}</th>
+                  <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('specialPasses')}</th>
+                  <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('eligible')}</th>
+                  <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('indoArabicCol')}</th>
+                  <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('breakfastSECol')}</th>
+                  <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('lunchSECol')}</th>
+                  <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('dinnerSECol')}</th>
+                  <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('served')}</th>
+                  <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('remaining')}</th>
+                  <th className="py-2.5 px-4 font-semibold text-end whitespace-nowrap">{t('actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
-                {data.days.map((d) => {
+              <tbody className="divide-y divide-[#E6F4F1]">
+                {data.days.map((d, idx) => {
                   const isToday = d.date === today;
                   return (
-                    <tr key={d.date} className={isToday ? 'bg-[#ECFDF5]/45' : 'hover:bg-[#F8FAFC]'}>
-                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-medium text-[#0F172A]">
+                    <tr
+                      key={d.date}
+                      className={
+                        isToday
+                          ? 'bg-[#D1FAE5]/65 hover:bg-[#A7F3D0]/70 font-medium'
+                          : idx % 2 === 0
+                          ? 'bg-white hover:bg-[#F0FDFA]'
+                          : 'bg-[#F0F9FF]/45 hover:bg-[#E0F2FE]/60'
+                      }
+                    >
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-semibold text-[#0F172A]">
                         <span dir="ltr" className="inline-block">{formatDdMmYy(d.date)}</span>
                         {isToday && (
-                          <span className="ms-2 font-sans text-[10px] font-semibold text-[#065F46]">{t('todayTag')}</span>
+                          <span className="ms-2 font-sans text-[10px] font-bold text-[#047857]">{t('todayTag')}</span>
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-end tabular-nums text-[#475569]">{d.activeRoomsCount}</td>
                       <td className="py-2.5 px-3 text-end tabular-nums text-[#0F172A]">{d.roomGuests}</td>
                       <td className="py-2.5 px-3 text-end tabular-nums text-[#475569]">{d.specialGuests}</td>
-                      <td className="py-2.5 px-3 text-end font-semibold tabular-nums text-[#0F172A]">
+                      <td className="py-2.5 px-3 text-end font-bold tabular-nums text-[#0F172A]">
                         {d.totalEligibleGuests}
                       </td>
-                      <td className="py-2.5 px-3 text-end tabular-nums text-[#475569] whitespace-nowrap" dir="ltr">
-                        <span className="text-[#0F766E]">{d.indonesianEligible}</span> /{' '}
-                        <span className="text-[#92400E]">{d.arabicEligible}</span>
+                      <td className="py-2.5 px-3 text-end tabular-nums font-semibold whitespace-nowrap" dir="ltr">
+                        <span className="text-[#047857]">{d.indonesianEligible}</span> /{' '}
+                        <span className="text-[#1D4ED8]">{d.arabicEligible}</span>
                       </td>
-                      <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap" dir="ltr">
+                      <td className="py-2.5 px-3 text-end tabular-nums text-[#92400E] whitespace-nowrap" dir="ltr">
                         {d.breakfastServed} / {d.breakfastEligible}
                       </td>
-                      <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap" dir="ltr">
+                      <td className="py-2.5 px-3 text-end tabular-nums text-[#065F46] whitespace-nowrap" dir="ltr">
                         {d.lunchServed} / {d.lunchEligible}
                       </td>
-                      <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap" dir="ltr">
+                      <td className="py-2.5 px-3 text-end tabular-nums text-[#1E40AF] whitespace-nowrap" dir="ltr">
                         {d.dinnerServed} / {d.dinnerEligible}
                       </td>
-                      <td className="py-2.5 px-3 text-end font-semibold tabular-nums text-[#065F46]">
+                      <td className="py-2.5 px-3 text-end font-bold tabular-nums text-[#047857]">
                         {d.totalServed}
                       </td>
-                      <td className="py-2.5 px-3 text-end tabular-nums text-[#475569]">{d.totalRemaining}</td>
+                      <td className="py-2.5 px-3 text-end tabular-nums text-[#0369A1] font-medium">{d.totalRemaining}</td>
                       <td className="py-2.5 px-4 text-end whitespace-nowrap">
                         {onSelectDay && (
                           <button
                             type="button"
                             onClick={() => onSelectDay(d.date)}
-                            className="text-xs font-medium text-[#065F46] hover:underline"
+                            className="text-xs font-semibold text-[#0F766E] hover:underline"
                           >
                             {t('guestListBtn')}
                           </button>
@@ -368,7 +377,7 @@ export function DailyGuestSummaryPanel({
                 })}
               </tbody>
               {totals && (
-                <tfoot className="bg-[#ECFDF5] border-t border-[#A7F3D0] font-semibold text-[#065F46]">
+                <tfoot className="bg-gradient-to-r from-[#D1FAE5] to-[#BAE6FD] border-t border-[#5EEAD4] font-bold text-[#0F172A]">
                   <tr>
                     <td className="py-2.5 px-4 whitespace-nowrap">{t('totalDaysRow', { n: totals.totalDays })}</td>
                     <td className="py-2.5 px-3 text-end tabular-nums">—</td>
@@ -387,8 +396,8 @@ export function DailyGuestSummaryPanel({
                     <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap" dir="ltr">
                       {totals.sumDinnerServed} / {totals.sumDinnerEligible}
                     </td>
-                    <td className="py-2.5 px-3 text-end tabular-nums">{totals.sumServed}</td>
-                    <td className="py-2.5 px-3 text-end tabular-nums">{totals.sumRemaining}</td>
+                    <td className="py-2.5 px-3 text-end tabular-nums text-[#047857]">{totals.sumServed}</td>
+                    <td className="py-2.5 px-3 text-end tabular-nums text-[#0369A1]">{totals.sumRemaining}</td>
                     <td className="py-2.5 px-4" />
                   </tr>
                 </tfoot>

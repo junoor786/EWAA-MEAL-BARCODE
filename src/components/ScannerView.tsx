@@ -333,26 +333,26 @@ export function ScannerView({ user, initialHotelId, clockMs }: ScannerViewProps)
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
                 <tr>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('timeGmt3')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('hotel')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('passGuestCol')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('barcodeSerial')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('natBuffetCol')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('shift')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('statusReasonCol')}</th>
-                  <th className="py-2.5 px-4 font-medium text-end">{t('scannedBy')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('timeGmt3')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('hotel')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('passGuestCol')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('barcodeSerial')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('natBuffetCol')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('shift')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('statusReasonCol')}</th>
+                  <th className="py-3 px-4 font-semibold text-end">{t('scannedBy')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
+              <tbody className="divide-y divide-[#E6F4F1]">
                 {todayEntries.map((entry) => (
                   <tr
                     key={entry.id}
                     className={
                       entry.result === ScanResultStatus.APPROVED
-                        ? 'hover:bg-[#F8FAFC]'
-                        : 'bg-[#FEF2F2]/40 hover:bg-[#FEF2F2]/70'
+                        ? 'bg-[#ECFDF5]/45 hover:bg-[#D1FAE5]/65 transition-colors'
+                        : 'bg-[#FEF2F2]/65 hover:bg-[#FEE2E2]/80 transition-colors'
                     }
                   >
                     <td className="py-2.5 px-4 font-mono tabular-nums text-[#334155] whitespace-nowrap" dir="ltr">

@@ -272,21 +272,30 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+              <thead className="bg-gradient-to-r from-[#0F766E] to-[#0369A1] text-white">
                 <tr>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('categoryCodeCol')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('hotel')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('buffetNatCol')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('pax')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('checkInDdMmYy')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('serialCol')}</th>
-                  <th className="py-2.5 px-4 font-medium text-start">{t('status')}</th>
-                  <th className="py-2.5 px-4 font-medium text-end">{t('actions')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('categoryCodeCol')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('hotel')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('buffetNatCol')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('pax')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('checkInDdMmYy')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('serialCol')}</th>
+                  <th className="py-3 px-4 font-semibold text-start">{t('status')}</th>
+                  <th className="py-3 px-4 font-semibold text-end">{t('actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
+              <tbody className="divide-y divide-[#E6F4F1]">
                 {barcodes.map((b) => (
-                  <tr key={b.id} className="hover:bg-[#F8FAFC]">
+                  <tr
+                    key={b.id}
+                    className={`transition-colors ${
+                      !b.isActive
+                        ? 'bg-[#FEF2F2]/55 hover:bg-[#FEE2E2]/70'
+                        : b.buffetType === BuffetType.INDONESIAN
+                        ? 'bg-[#ECFDF5]/55 hover:bg-[#D1FAE5]/65'
+                        : 'bg-[#EFF6FF]/55 hover:bg-[#DBEAFE]/65'
+                    }`}
+                  >
                     <td className="py-3 px-4 whitespace-nowrap">
                       <p className="font-semibold text-[#0F172A]">
                         {specialCategoryLabel(b.category, true)}

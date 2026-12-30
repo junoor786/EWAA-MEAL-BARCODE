@@ -89,7 +89,7 @@ export function LoginView({
   };
 
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#F6F7F9]">
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-gradient-to-br from-[#E8F5F3] via-[#EEF4FC] to-[#FDF5EA]">
       {/* Architectural Hero Panel */}
       <div className="relative hidden lg:flex lg:col-span-7 flex-col justify-between overflow-hidden bg-[#0F241D]">
         {!lobbyImageFailed ? (
