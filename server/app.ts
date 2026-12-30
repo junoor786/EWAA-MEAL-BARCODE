@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import express, { Request, Response, NextFunction } from 'express';
 import crypto from 'node:crypto';
 import {
@@ -2008,6 +2007,14 @@ export function createApp(): express.Express {
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    console.error('Unhandled API error:', err);
+    if (res.headersSent) return;
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'Internal server error.',
+    });
   });
 
   return app;

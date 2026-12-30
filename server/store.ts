@@ -189,8 +189,12 @@ function buildInitialSeed(): {
 let cachedDb: EwaaDatabase | null = null;
 
 function ensureDataDir(): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+  } catch (err) {
+    console.error('Unable to ensure data directory (continuing in memory):', err);
   }
 }
 
@@ -200,8 +204,8 @@ export function loadDb(): EwaaDatabase {
 
   let existingUsers: StoredUser[] = [];
 
-  if (fs.existsSync(STORE_PATH)) {
-    try {
+  try {
+    if (fs.existsSync(STORE_PATH)) {
       const raw = fs.readFileSync(STORE_PATH, 'utf8');
       const parsed = JSON.parse(raw) as Partial<EwaaDatabase>;
       if (parsed && Array.isArray(parsed.users)) {
@@ -235,9 +239,9 @@ export function loadDb(): EwaaDatabase {
         }
         return cachedDb;
       }
-    } catch (err) {
-      console.error('Failed to read store, re-initializing:', err);
     }
+  } catch (err) {
+    console.error('Failed to read store, re-initializing:', err);
   }
 
   // Upgrade to v4 clean slate (no room check-ins, passes, print records, scans, or audit logs)
@@ -259,11 +263,15 @@ export function loadDb(): EwaaDatabase {
 }
 
 export function saveDb(db: EwaaDatabase): void {
-  ensureDataDir();
-  const tmpPath = `${STORE_PATH}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(db, null, 2), 'utf8');
-  fs.renameSync(tmpPath, STORE_PATH);
   cachedDb = db;
+  try {
+    ensureDataDir();
+    const tmpPath = `${STORE_PATH}.${process.pid}.${Date.now()}.${Math.floor(Math.random() * 10000)}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(db, null, 2), 'utf8');
+    fs.renameSync(tmpPath, STORE_PATH);
+  } catch (err) {
+    console.error('Unable to persist store to disk (kept in memory):', err);
+  }
 }
 
 export function isAdminInitialized(): boolean {
