@@ -24,7 +24,7 @@ import {
 import { LanguageToggle, useI18n } from '../lib/i18n';
 import { UserPublic, UserRole } from '../lib/types';
 
-export type NavTab = 'overview' | 'rooms' | 'special' | 'print' | 'scanner' | 'reports' | 'audit' | 'users';
+export type NavTab = 'overview' | 'rooms' | 'special' | 'printRooms' | 'printSpecial' | 'scanner' | 'reports' | 'audit' | 'users';
 
 interface SidebarLayoutProps {
   user: UserPublic;
@@ -52,7 +52,8 @@ export function SidebarLayout({
     overview: t('navOverview'),
     rooms: t('navRooms'),
     special: t('navSpecial'),
-    print: t('navPrint'),
+    printRooms: t('navPrint'),
+    printSpecial: t('navPrintSpecial'),
     scanner: t('navScanner'),
     reports: t('navReports'),
     audit: t('navAudit'),
@@ -69,7 +70,8 @@ export function SidebarLayout({
     { id: 'overview', label: t('navOverview'), icon: LayoutDashboard, visible: user.role !== UserRole.SCANNER },
     { id: 'rooms', label: t('navRooms'), icon: BedDouble, visible: canManageRooms(user) },
     { id: 'special', label: t('navSpecial'), icon: QrCode, visible: canManageSpecialBarcodes(user) },
-    { id: 'print', label: t('navPrint'), icon: Printer, visible: canManagePrintRecords(user) },
+    { id: 'printRooms', label: t('navPrint'), icon: Printer, visible: canManagePrintRecords(user) },
+    { id: 'printSpecial', label: t('navPrintSpecial'), icon: QrCode, visible: canManagePrintRecords(user) },
     { id: 'scanner', label: t('navScanner'), icon: ScanLine, visible: true },
     { id: 'reports', label: t('navReports'), icon: BarChart3, visible: true },
     { id: 'audit', label: t('navAudit'), icon: History, visible: canViewAuditLogs(user) },

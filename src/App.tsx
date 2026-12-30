@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
-import { api, getSyncedNowMs } from './lib/api';
+import { api, ApiError, getSyncedNowMs } from './lib/api';
 import {
   formatFirestoreErrorForUser,
   isFirebaseAuthAuthorizedAdmin,
@@ -74,8 +74,18 @@ export default function App() {
         throw new Error(t('errFirebaseUnauthorized'));
       }
       const fbUsers = await listFirestoreUsers();
-      const idToken = await fbUser.getIdToken(false);
-      const syncRes = await api.syncFirebaseUsers(idToken, fbUsers);
+      let idToken = await fbUser.getIdToken(false);
+      let syncRes;
+      try {
+        syncRes = await api.syncFirebaseUsers(idToken, fbUsers);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          idToken = await fbUser.getIdToken(true);
+          syncRes = await api.syncFirebaseUsers(idToken, fbUsers);
+        } else {
+          throw err;
+        }
+      }
       setClockMs(getSyncedNowMs());
       setInitialized(syncRes.initialized);
       setNeedsFirebaseConnect(false);
@@ -253,10 +263,19 @@ export default function App() {
           clockMs={clockMs}
         />
       )}
-      {activeTab === 'print' && user.role !== UserRole.SCANNER && (
+      {activeTab === 'printRooms' && user.role !== UserRole.SCANNER && (
         <PrintCenterView
-          key={`print-${hotelShortcut ?? 'default'}`}
+          key={`print-rooms-${hotelShortcut ?? 'default'}`}
           user={user}
+          sourceType="ROOM"
+          initialHotelId={hotelShortcut}
+        />
+      )}
+      {activeTab === 'printSpecial' && user.role !== UserRole.SCANNER && (
+        <PrintCenterView
+          key={`print-special-${hotelShortcut ?? 'default'}`}
+          user={user}
+          sourceType="SPECIAL"
           initialHotelId={hotelShortcut}
         />
       )}

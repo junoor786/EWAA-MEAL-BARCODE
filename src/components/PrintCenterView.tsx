@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BedDouble, Printer, QrCode, Search, Trash2 } from 'lucide-react';
+import { Printer, Search, Trash2 } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatDdMmYy, getGuestAllowedShifts, HOTEL_LIST } from '../lib/hotel';
 import { useI18n } from '../lib/i18n';
@@ -8,18 +8,17 @@ import { PrintBarcodeModal, PrintableStickerItem } from './PrintBarcodeModal';
 
 interface PrintCenterViewProps {
   user: UserPublic;
+  sourceType: 'ROOM' | 'SPECIAL';
   initialHotelId?: HotelId;
 }
 
-export function PrintCenterView({ user, initialHotelId }: PrintCenterViewProps) {
-  const { t, hotelName, hotelShortName, buffetLabel, nationalityLabel, mealSummaryLabel } = useI18n();
+export function PrintCenterView({ user, sourceType, initialHotelId }: PrintCenterViewProps) {
+  const { t, hotelShortName, buffetLabel, nationalityLabel, mealSummaryLabel } = useI18n();
   const allowedHotels = useMemo(
     () => (user.role === UserRole.SUPERADMIN ? HOTEL_LIST.map((h) => h.id) : user.hotelIds),
     [user]
   );
 
-  // Two dedicated Print Center submenus: 1) Rooms, 2) Special Barcodes
-  const [activeSubmenu, setActiveSubmenu] = useState<'ROOM' | 'SPECIAL'>('ROOM');
   const [hotelFilter, setHotelFilter] = useState<'ALL' | HotelId>(
     allowedHotels.length === 1
       ? allowedHotels[0]
@@ -47,7 +46,7 @@ export function PrintCenterView({ user, initialHotelId }: PrintCenterViewProps) 
     try {
       const res = await api.getPrintRecords({
         hotelId: hotelFilter,
-        sourceType: activeSubmenu,
+        sourceType,
         printed: printedFilter,
         search,
       });
@@ -74,7 +73,7 @@ export function PrintCenterView({ user, initialHotelId }: PrintCenterViewProps) 
   useEffect(() => {
     setSelectedIds(new Set());
     loadRecords();
-  }, [activeSubmenu, hotelFilter, printedFilter, search]);
+  }, [sourceType, hotelFilter, printedFilter, search]);
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -168,8 +167,12 @@ export function PrintCenterView({ user, initialHotelId }: PrintCenterViewProps) 
     <div className="space-y-5">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-[#0F172A]">{t('printCenterHeading')}</h2>
-          <p className="text-xs text-[#64748B]">{t('printCenterSubtitle')}</p>
+          <h2 className="text-lg font-semibold text-[#0F172A]">
+            {sourceType === 'ROOM' ? t('printCenterHeading') : t('printSpecialPageHeading')}
+          </h2>
+          <p className="text-xs text-[#64748B]">
+            {sourceType === 'ROOM' ? t('printCenterSubtitle') : t('printSpecialPageSubtitle')}
+          </p>
         </div>
 
         <button
@@ -180,34 +183,6 @@ export function PrintCenterView({ user, initialHotelId }: PrintCenterViewProps) 
         >
           <Printer className="w-4 h-4" />
           {t('printSelectedBtn', { rec: selectedRecords.length, labels: selectedStickerCount })}
-        </button>
-      </div>
-
-      {/* Two dedicated Print Center submenus: Rooms & Special Barcodes */}
-      <div className="flex items-center gap-1 border-b border-[#E2E8F0]">
-        <button
-          type="button"
-          onClick={() => setActiveSubmenu('ROOM')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-            activeSubmenu === 'ROOM'
-              ? 'border-[#065F46] text-[#065F46]'
-              : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
-          }`}
-        >
-          <BedDouble className="w-4 h-4" />
-          {t('submenuRooms')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveSubmenu('SPECIAL')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-            activeSubmenu === 'SPECIAL'
-              ? 'border-[#065F46] text-[#065F46]'
-              : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
-          }`}
-        >
-          <QrCode className="w-4 h-4" />
-          {t('submenuSpecial')}
         </button>
       </div>
 
@@ -222,46 +197,66 @@ export function PrintCenterView({ user, initialHotelId }: PrintCenterViewProps) 
         </div>
       )}
 
-      {/* Filter & Bulk Selection Toolbar */}
+      {/* Filter & Bulk Selection Toolbar (clickable buttons, no dropdowns) */}
       <div className="rounded-xl bg-white border border-[#E2E8F0] p-4 space-y-3">
-        <div className={`grid grid-cols-1 sm:grid-cols-2 ${allowedHotels.length > 1 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'} gap-3`}>
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[220px]">
             <Search className="w-4 h-4 text-[#94A3B8] absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={activeSubmenu === 'ROOM' ? t('searchPrintRooms') : t('searchPrintSpecial')}
+              placeholder={sourceType === 'ROOM' ? t('searchPrintRooms') : t('searchPrintSpecial')}
               className="w-full rounded-lg border border-[#CBD5E1] bg-white ps-9 pe-3 py-2 text-xs text-[#0F172A]"
             />
           </div>
 
           {allowedHotels.length > 1 && (
-            <select
-              aria-label="Filter print records by hotel"
-              value={hotelFilter}
-              onChange={(e) => setHotelFilter(e.target.value as 'ALL' | HotelId)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-            >
-              <option value="ALL">{t('bothHotels')}</option>
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('hotel')}>
+              <button
+                type="button"
+                onClick={() => setHotelFilter('ALL')}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                  hotelFilter === 'ALL' ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                {t('bothHotels')}
+              </button>
               {allowedHotels.map((hid) => (
-                <option key={hid} value={hid}>
-                  {hotelName(hid)}
-                </option>
+                <button
+                  key={hid}
+                  type="button"
+                  onClick={() => setHotelFilter(hid)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                    hotelFilter === hid ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {hotelShortName(hid)}
+                </button>
               ))}
-            </select>
+            </div>
           )}
 
-          <select
-            aria-label="Filter print records by status"
-            value={printedFilter}
-            onChange={(e) => setPrintedFilter(e.target.value as 'ALL' | 'UNPRINTED' | 'PRINTED')}
-            className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-          >
-            <option value="ALL">{t('allPrintStatuses')}</option>
-            <option value="UNPRINTED">{t('notPrinted')}</option>
-            <option value="PRINTED">{t('alreadyPrinted')}</option>
-          </select>
+          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('status')}>
+            {(
+              [
+                { id: 'ALL', label: t('allPrintStatuses') },
+                { id: 'UNPRINTED', label: t('notPrinted') },
+                { id: 'PRINTED', label: t('alreadyPrinted') },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setPrintedFilter(opt.id)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                  printedFilter === opt.id ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#F1F5F9] text-xs">
@@ -298,7 +293,7 @@ export function PrintCenterView({ user, initialHotelId }: PrintCenterViewProps) 
           <div className="p-8 text-center text-sm text-[#64748B]">{t('loading')}</div>
         ) : records.length === 0 ? (
           <div className="p-10 text-center text-sm text-[#64748B]">
-            {activeSubmenu === 'ROOM' ? t('noRoomPrints') : t('noSpecialPrints')}
+            {sourceType === 'ROOM' ? t('noRoomPrints') : t('noSpecialPrints')}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -315,7 +310,7 @@ export function PrintCenterView({ user, initialHotelId }: PrintCenterViewProps) 
                     />
                   </th>
                   <th className="py-2.5 px-3 font-medium text-start">
-                    {activeSubmenu === 'ROOM' ? t('room') : t('specialPassCol')}
+                    {sourceType === 'ROOM' ? t('room') : t('specialPassCol')}
                   </th>
                   <th className="py-2.5 px-3 font-medium text-start">{t('hotel')}</th>
                   <th className="py-2.5 px-3 font-medium text-start">{t('buffet')} / {t('nationality')}</th>
@@ -476,7 +471,7 @@ export function PrintCenterView({ user, initialHotelId }: PrintCenterViewProps) 
           items={previewItems}
           onClose={() => setPreviewItems(null)}
           onPrinted={handleMarkPrinted}
-          heading={`${t('printCenterHeading')} · ${t('printNLabelsPlural', { n: previewItems.length })}`}
+          heading={`${sourceType === 'ROOM' ? t('printCenterHeading') : t('printSpecialPageHeading')} · ${t('printNLabelsPlural', { n: previewItems.length })}`}
         />
       )}
     </div>

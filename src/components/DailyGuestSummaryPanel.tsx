@@ -226,20 +226,32 @@ export function DailyGuestSummaryPanel({
           </div>
           {allowedHotels.length > 1 && (
             <div>
-              <label htmlFor="daily-hotel" className="block text-[11px] font-medium text-[#64748B] mb-1">
+              <span className="block text-[11px] font-medium text-[#64748B] mb-1">
                 {t('hotel')}
-              </label>
-              <select
-                id="daily-hotel"
-                value={hotelFilter}
-                onChange={(e) => setHotelFilter(e.target.value as 'ALL' | HotelId)}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-              >
-                <option value="ALL">{t('bothHotels')}</option>
+              </span>
+              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('hotel')}>
+                <button
+                  type="button"
+                  onClick={() => setHotelFilter('ALL')}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                    hotelFilter === 'ALL' ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {t('bothHotels')}
+                </button>
                 {allowedHotels.map((hid) => (
-                  <option key={hid} value={hid}>{hotelShortName(hid)}</option>
+                  <button
+                    key={hid}
+                    type="button"
+                    onClick={() => setHotelFilter(hid)}
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                      hotelFilter === hid ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {hotelShortName(hid)}
+                  </button>
                 ))}
-              </select>
+              </div>
             </div>
           )}
         </div>

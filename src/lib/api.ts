@@ -49,7 +49,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     'Content-Type': 'application/json',
     ...((options.headers as Record<string, string>) || {}),
   };
-  if (authToken) {
+  const hasAuthHeader = Object.keys(headers).some((k) => k.toLowerCase() === 'authorization');
+  if (authToken && !hasAuthHeader) {
     headers.Authorization = `Bearer ${authToken}`;
   }
 
@@ -241,7 +242,7 @@ export const api = {
     category: SpecialCategory;
     reservationCode?: string;
     nationality: string;
-    organization: string;
+    organization?: string;
     buffetType: BuffetType;
     paxCount: number;
     validFrom: string;

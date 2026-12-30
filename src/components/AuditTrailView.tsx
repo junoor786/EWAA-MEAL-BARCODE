@@ -58,47 +58,73 @@ export function AuditTrailView({ user }: AuditTrailViewProps) {
         </p>
       </div>
 
-      <div className="rounded-xl bg-white border border-[#E2E8F0] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="relative">
-          <Search className="w-4 h-4 text-[#94A3B8] absolute start-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('auditSearchPlaceholder')}
-            className="w-full rounded-lg border border-[#CBD5E1] bg-white ps-9 pe-3 py-2 text-xs text-[#0F172A]"
-          />
+      <div className="rounded-xl bg-white border border-[#E2E8F0] p-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="w-4 h-4 text-[#94A3B8] absolute start-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('auditSearchPlaceholder')}
+              className="w-full rounded-lg border border-[#CBD5E1] bg-white ps-9 pe-3 py-2 text-xs text-[#0F172A]"
+            />
+          </div>
+
+          {allowedHotels.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('hotel')}>
+              <button
+                type="button"
+                onClick={() => setHotelFilter('ALL')}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                  hotelFilter === 'ALL' ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                {t('bothHotels')}
+              </button>
+              {allowedHotels.map((hid) => (
+                <button
+                  key={hid}
+                  type="button"
+                  onClick={() => setHotelFilter(hid)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                    hotelFilter === hid ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {hotelShortName(hid)}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        <select
-          aria-label={t('action')}
-          value={actionFilter}
-          onChange={(e) => setActionFilter(e.target.value)}
-          className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-        >
-          <option value="ALL">{t('allActions')}</option>
-          {Object.values(AuditAction).map((act) => (
-            <option key={act} value={act}>
-              {auditActionLabel(act)}
-            </option>
-          ))}
-        </select>
-
-        {allowedHotels.length > 1 && (
-          <select
-            aria-label={t('hotel')}
-            value={hotelFilter}
-            onChange={(e) => setHotelFilter(e.target.value as 'ALL' | HotelId)}
-            className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#F1F5F9]" role="group" aria-label={t('action')}>
+          <button
+            type="button"
+            onClick={() => setActionFilter('ALL')}
+            className={`px-2.5 py-1 rounded-md border text-xs font-medium whitespace-nowrap transition-colors ${
+              actionFilter === 'ALL'
+                ? 'border-[#065F46] bg-[#065F46] text-white'
+                : 'border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+            }`}
           >
-            <option value="ALL">{t('bothHotels')}</option>
-            {allowedHotels.map((hid) => (
-              <option key={hid} value={hid}>
-                {hotelName(hid)}
-              </option>
-            ))}
-          </select>
-        )}
+            {t('allActions')}
+          </button>
+          {Object.values(AuditAction).map((act) => (
+            <button
+              key={act}
+              type="button"
+              onClick={() => setActionFilter(act)}
+              className={`px-2.5 py-1 rounded-md border text-xs font-medium whitespace-nowrap transition-colors ${
+                actionFilter === act
+                  ? 'border-[#065F46] bg-[#ECFDF5] text-[#065F46]'
+                  : 'border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+              }`}
+            >
+              {auditActionLabel(act)}
+            </button>
+          ))}
+        </div>
       </div>
 
       {error && (

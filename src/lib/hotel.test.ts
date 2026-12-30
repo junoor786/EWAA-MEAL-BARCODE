@@ -14,11 +14,13 @@ import {
   generateRoomGuestBarcodes,
   generateSpecialGuestBarcodes,
   getActiveShift,
+  getDateAllowedShifts,
   getFloorRowChunks,
   getGmt3DateKey,
   getHotelRoomNumbers,
   HOTEL_CONFIGS,
   isHybridGuestMeals,
+  isStayExpiredAfter1500,
   MAX_GUESTS_PER_ROOM,
   pruneAuditLogsByRetention,
 } from './hotel';
@@ -105,7 +107,7 @@ test('Barcode serial follows roomnumber-guestnumber-checkoutdate(ddmmyy) capped 
   });
   assert.deepEqual(preSp.map((g) => g.serial), ['997-1-281226']);
 
-  assert.equal(HOTEL_CONFIGS[HotelId.ROYAL_MAJESTIC].imagePath, '/assets/aistudio/Royal_Majestic_Hotel_43fabbb9.jpg');
+  assert.equal(HOTEL_CONFIGS[HotelId.ROYAL_MAJESTIC].imagePath, '/assets/aistudio/Restaurant_697cb823.jpeg');
   assert.equal(HOTEL_CONFIGS[HotelId.AL_MANARA].imagePath, '/assets/aistudio/Al_Manarah_62a204ac.jpg');
 });
 
@@ -131,7 +133,8 @@ test('Code 128B encoder encodes new room serial format cleanly', () => {
 });
 
 test('Individual guest barcode validation approves guest 1 & 2 separately, blocks duplicate, rejects illegal serial', () => {
-  const breakfastUtcMs = Date.UTC(2026, 11, 27, 4, 30, 0); // 07:30 GMT+3
+  // Use middle stay day 2026-12-28 (07:30 GMT+3) so Breakfast & Dinner are both eligible under arrival/departure rules
+  const breakfastUtcMs = Date.UTC(2026, 11, 28, 4, 30, 0); // 07:30 GMT+3
   const guestBarcodes = generateRoomGuestBarcodes({
     roomNumber: 205,
     checkOutDate: '2026-12-30',
@@ -197,7 +200,7 @@ test('Individual guest barcode validation approves guest 1 & 2 separately, block
     buffetType: BuffetType.INDONESIAN,
     paxCount: 1,
     shift: ShiftId.BREAKFAST,
-    gmt3Date: '2026-12-27',
+    gmt3Date: '2026-12-28',
     gmt3Time: '07:20:00',
     scannedAtIso: new Date(breakfastUtcMs).toISOString(),
     result: ScanResultStatus.APPROVED,
@@ -243,9 +246,9 @@ test('Individual guest barcode validation approves guest 1 & 2 separately, block
   assert.equal(illegal.result, ScanResultStatus.DENIED);
   assert.match(illegal.reason, /Illegal barcode/i);
 
-  // Shiftwise breakdown report: eligible=3 on Breakfast, served=1, remaining=2; Lunch=0; Dinner=3
+  // Shiftwise breakdown report on middle stay day: eligible=3 on Breakfast, served=1, remaining=2; Lunch=0; Dinner=3
   const metrics = computeShiftReportBreakdown({
-    reportDate: '2026-12-27',
+    reportDate: '2026-12-28',
     rooms: [room],
     specialBarcodes: [],
     scans: [g1Log],
@@ -265,7 +268,8 @@ test('Individual guest barcode validation approves guest 1 & 2 separately, block
 });
 
 test('Special barcode per-guest validation and admin undeletability', () => {
-  const breakfastUtcMs = Date.UTC(2026, 11, 27, 4, 30, 0);
+  // Middle stay day 2026-12-28 so Breakfast is eligible under arrival/departure rule
+  const breakfastUtcMs = Date.UTC(2026, 11, 28, 4, 30, 0);
   const specialBarcodes = generateSpecialGuestBarcodes({
     category: SpecialCategory.GROUP_LEADER,
     validUntil: '2026-12-30',
@@ -442,6 +446,7 @@ test('Eligible guests report filters by meal selection and daily guest summary a
     scannedByName: 'Admin',
   };
 
+  // Check-in day (2026-12-27): roomA (check-in 27, check-out 28) is Dinner-only (3), sp is same-day Lunch-only (2)
   const allReport = computeEligibleGuestsReport({
     reportDate: '2026-12-27',
     mealFilter: 'ALL',
@@ -449,7 +454,7 @@ test('Eligible guests report filters by meal selection and daily guest summary a
     specialBarcodes: [sp],
   });
   assert.equal(allReport.summary.totalEligibleGuests, 5);
-  assert.equal(allReport.summary.breakfastGuests, 3);
+  assert.equal(allReport.summary.breakfastGuests, 0);
   assert.equal(allReport.summary.lunchGuests, 2);
   assert.equal(allReport.summary.dinnerGuests, 3);
 
@@ -471,6 +476,18 @@ test('Eligible guests report filters by meal selection and daily guest summary a
   assert.equal(dinnerOnly.rows.length, 1);
   assert.equal(dinnerOnly.summary.totalEligibleGuests, 3);
 
+  // Check-out day (2026-12-28): roomA is Breakfast & Lunch only -> Breakfast=3, Dinner=0
+  const checkoutReport = computeEligibleGuestsReport({
+    reportDate: '2026-12-28',
+    mealFilter: 'ALL',
+    rooms: [roomA],
+    specialBarcodes: [sp],
+  });
+  assert.equal(checkoutReport.summary.totalEligibleGuests, 3);
+  assert.equal(checkoutReport.summary.breakfastGuests, 3);
+  assert.equal(checkoutReport.summary.lunchGuests, 0);
+  assert.equal(checkoutReport.summary.dinnerGuests, 0);
+
   const daily = computeDailyGuestSummary({
     startDate: '2026-12-27',
     endDate: '2026-12-29',
@@ -480,16 +497,17 @@ test('Eligible guests report filters by meal selection and daily guest summary a
     referenceUtcMs: Date.UTC(2026, 11, 27, 4, 30, 0),
   });
   assert.equal(daily.days.length, 3);
-  assert.equal(daily.days[0].totalEligibleGuests, 5); // roomA (3) + sp (2)
+  assert.equal(daily.days[0].totalEligibleGuests, 5); // roomA (3, Dinner only) + sp (2, Lunch only)
   assert.equal(daily.days[0].breakfastServed, 1);
-  assert.equal(daily.days[1].totalEligibleGuests, 3); // roomA only
+  assert.equal(daily.days[1].totalEligibleGuests, 3); // roomA checkout day (Breakfast only)
   assert.equal(daily.days[2].totalEligibleGuests, 0); // past checkout
   assert.equal(daily.totals.sumEligibleGuestDays, 8);
   assert.equal(daily.totals.sumServed, 1);
 });
 
 test('Hybrid room barcodes allow per-guest meal eligibility across scanner and reports', () => {
-  const lunchUtcMs = Date.UTC(2026, 11, 27, 10, 0, 0); // 13:00 GMT+3 (Lunch)
+  // Middle stay day 2026-12-28 (13:00 GMT+3) so both Lunch and Dinner shifts are active under arrival/departure rule
+  const lunchUtcMs = Date.UTC(2026, 11, 28, 10, 0, 0); // 13:00 GMT+3 (Lunch)
   const guestBarcodes = generateRoomGuestBarcodes({
     roomNumber: 301,
     checkOutDate: '2026-12-30',
@@ -558,7 +576,7 @@ test('Hybrid room barcodes allow per-guest meal eligibility across scanner and r
   assert.match(g3Lunch.reason, /Lunch/i);
 
   const breakdown = computeShiftReportBreakdown({
-    reportDate: '2026-12-27',
+    reportDate: '2026-12-28',
     rooms: [hybridRoom],
     specialBarcodes: [],
     scans: [],
@@ -569,7 +587,7 @@ test('Hybrid room barcodes allow per-guest meal eligibility across scanner and r
   assert.equal(breakdown.find((m) => m.shift === ShiftId.DINNER)!.eligibleGuests, 2);
 
   const allReport = computeEligibleGuestsReport({
-    reportDate: '2026-12-27',
+    reportDate: '2026-12-28',
     mealFilter: 'ALL',
     rooms: [hybridRoom],
     specialBarcodes: [],
@@ -580,7 +598,7 @@ test('Hybrid room barcodes allow per-guest meal eligibility across scanner and r
   assert.equal(allReport.summary.dinnerGuests, 2);
 
   const lunchReport = computeEligibleGuestsReport({
-    reportDate: '2026-12-27',
+    reportDate: '2026-12-28',
     mealFilter: ShiftId.LUNCH,
     rooms: [hybridRoom],
     specialBarcodes: [],
@@ -589,11 +607,129 @@ test('Hybrid room barcodes allow per-guest meal eligibility across scanner and r
   assert.deepEqual(lunchReport.rows[0].barcodes, ['301-1-301226', '301-2-301226']);
 
   const dinnerReport = computeEligibleGuestsReport({
-    reportDate: '2026-12-27',
+    reportDate: '2026-12-28',
     mealFilter: ShiftId.DINNER,
     rooms: [hybridRoom],
     specialBarcodes: [],
   });
   assert.equal(dinnerReport.summary.totalEligibleGuests, 2);
   assert.deepEqual(dinnerReport.rows[0].barcodes, ['301-3-301226', '301-4-301226']);
+});
+
+test('Arrival/departure meal rule (Dinner on check-in, Breakfast & Lunch on check-out) and 15:00 GMT+3 auto-expiry', () => {
+  const fullMeals = [ShiftId.BREAKFAST, ShiftId.LUNCH, ShiftId.DINNER];
+
+  // Multi-day stay: 2026-12-27 to 2026-12-30
+  assert.deepEqual(getDateAllowedShifts(fullMeals, '2026-12-27', '2026-12-30', '2026-12-27'), [ShiftId.DINNER]);
+  assert.deepEqual(getDateAllowedShifts(fullMeals, '2026-12-27', '2026-12-30', '2026-12-28'), fullMeals);
+  assert.deepEqual(getDateAllowedShifts(fullMeals, '2026-12-27', '2026-12-30', '2026-12-29'), fullMeals);
+  assert.deepEqual(getDateAllowedShifts(fullMeals, '2026-12-27', '2026-12-30', '2026-12-30'), [
+    ShiftId.BREAKFAST,
+    ShiftId.LUNCH,
+  ]);
+  // Out of range dates
+  assert.deepEqual(getDateAllowedShifts(fullMeals, '2026-12-27', '2026-12-30', '2026-12-26'), []);
+  assert.deepEqual(getDateAllowedShifts(fullMeals, '2026-12-27', '2026-12-30', '2026-12-31'), []);
+  // Same-day pass keeps assigned shifts
+  assert.deepEqual(getDateAllowedShifts([ShiftId.LUNCH], '2026-12-27', '2026-12-27', '2026-12-27'), [ShiftId.LUNCH]);
+
+  // 15:00 GMT+3 auto-checkout expiry boundary
+  assert.equal(isStayExpiredAfter1500('2026-12-30', Date.UTC(2026, 11, 30, 11, 59, 0)), false); // 14:59 GMT+3
+  assert.equal(isStayExpiredAfter1500('2026-12-30', Date.UTC(2026, 11, 30, 12, 0, 0)), true); // 15:00 GMT+3
+  assert.equal(isStayExpiredAfter1500('2026-12-29', Date.UTC(2026, 11, 30, 6, 0, 0)), true); // past checkout
+  assert.equal(isStayExpiredAfter1500('2026-12-31', Date.UTC(2026, 11, 30, 14, 0, 0)), false); // tomorrow
+
+  // Scanner enforcement of meal rule and 15:00 expiry
+  const room: RoomRecord = {
+    id: 'RM-401',
+    hotelId: HotelId.ROYAL_MAJESTIC,
+    roomNumber: 401,
+    floor: 4,
+    status: RoomStatus.CHECKED_IN,
+    nationality: 'Indonesian',
+    buffetType: BuffetType.INDONESIAN,
+    paxCount: 1,
+    checkInDate: '2026-12-27',
+    checkOutDate: '2026-12-30',
+    reservationCode: '',
+    barcodeSerial: '401-1-301226',
+    guestBarcodes: generateRoomGuestBarcodes({
+      roomNumber: 401,
+      checkOutDate: '2026-12-30',
+      paxCount: 1,
+      defaultShifts: fullMeals,
+    }),
+    printRecordId: 'pr-401',
+    serialVersion: 1,
+    allowedShifts: fullMeals,
+    notes: '',
+    updatedAt: '',
+    updatedBy: 'admin',
+  };
+  const scanner = {
+    role: UserRole.SCANNER,
+    hotelIds: [HotelId.ROYAL_MAJESTIC],
+    username: 'scan_rm',
+    fullName: 'Scanner',
+  };
+
+  // Arrival day Lunch -> DENIED
+  const arrivalLunch = evaluateBarcodeScan({
+    barcodeSerial: '401-1-301226',
+    rooms: [room],
+    specialBarcodes: [],
+    existingScans: [],
+    scannerUser: scanner,
+    selectedShift: 'AUTO',
+    referenceUtcMs: Date.UTC(2026, 11, 27, 10, 0, 0), // 13:00 GMT+3
+  });
+  assert.equal(arrivalLunch.result, ScanResultStatus.DENIED);
+
+  // Arrival day Dinner -> APPROVED
+  const arrivalDinner = evaluateBarcodeScan({
+    barcodeSerial: '401-1-301226',
+    rooms: [room],
+    specialBarcodes: [],
+    existingScans: [],
+    scannerUser: scanner,
+    selectedShift: 'AUTO',
+    referenceUtcMs: Date.UTC(2026, 11, 27, 17, 0, 0), // 20:00 GMT+3
+  });
+  assert.equal(arrivalDinner.result, ScanResultStatus.APPROVED);
+
+  // Check-out day Lunch before 15:00 -> APPROVED
+  const checkoutLunch = evaluateBarcodeScan({
+    barcodeSerial: '401-1-301226',
+    rooms: [room],
+    specialBarcodes: [],
+    existingScans: [],
+    scannerUser: scanner,
+    selectedShift: 'AUTO',
+    referenceUtcMs: Date.UTC(2026, 11, 30, 10, 0, 0), // 13:00 GMT+3
+  });
+  assert.equal(checkoutLunch.result, ScanResultStatus.APPROVED);
+
+  // Check-out day after 15:00 -> DENIED (expired)
+  const checkoutExpired = evaluateBarcodeScan({
+    barcodeSerial: '401-1-301226',
+    rooms: [room],
+    specialBarcodes: [],
+    existingScans: [],
+    scannerUser: scanner,
+    selectedShift: 'AUTO',
+    referenceUtcMs: Date.UTC(2026, 11, 30, 12, 10, 0), // 15:10 GMT+3
+  });
+  assert.equal(checkoutExpired.result, ScanResultStatus.DENIED);
+
+  // Check-out day Dinner -> DENIED
+  const checkoutDinner = evaluateBarcodeScan({
+    barcodeSerial: '401-1-301226',
+    rooms: [room],
+    specialBarcodes: [],
+    existingScans: [],
+    scannerUser: scanner,
+    selectedShift: 'AUTO',
+    referenceUtcMs: Date.UTC(2026, 11, 30, 17, 0, 0), // 20:00 GMT+3
+  });
+  assert.equal(checkoutDinner.result, ScanResultStatus.DENIED);
 });

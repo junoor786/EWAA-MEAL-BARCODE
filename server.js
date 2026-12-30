@@ -221,7 +221,7 @@ var HOTEL_CONFIGS = {
     totalFloors: 8,
     totalRooms: 208,
     lastRoomNumber: 819,
-    imagePath: "/assets/aistudio/Royal_Majestic_Hotel_43fabbb9.jpg",
+    imagePath: "/assets/aistudio/Restaurant_697cb823.jpeg",
     getRoomsForFloor: (floor) => floor >= 1 && floor <= 7 ? 27 : floor === 8 ? 19 : 0
   },
   ["AL_MANARA" /* AL_MANARA */]: {
@@ -300,6 +300,30 @@ function getGmt3TimeString(referenceUtcMs = Date.now()) {
 function getGmt3Hour(referenceUtcMs = Date.now()) {
   const d = toGmt3ClockDate(referenceUtcMs);
   return d.getUTCHours();
+}
+var AUTO_CHECKOUT_HOUR_GMT3 = 15;
+function isStayExpiredAfter1500(endDate, referenceUtcMs = Date.now()) {
+  if (!endDate || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return false;
+  const today = getGmt3DateKey(referenceUtcMs);
+  if (endDate < today) return true;
+  if (endDate === today && getGmt3Hour(referenceUtcMs) >= AUTO_CHECKOUT_HOUR_GMT3) return true;
+  return false;
+}
+function getDateAllowedShifts(baseShifts, startDate, endDate, targetDate) {
+  if (!startDate || !endDate || targetDate < startDate || targetDate > endDate) {
+    return [];
+  }
+  const ordered = ALL_SHIFTS.filter((s) => baseShifts.includes(s));
+  if (startDate === endDate) {
+    return ordered;
+  }
+  if (targetDate === startDate) {
+    return ordered.filter((s) => s === "DINNER" /* DINNER */);
+  }
+  if (targetDate === endDate) {
+    return ordered.filter((s) => s === "BREAKFAST" /* BREAKFAST */ || s === "LUNCH" /* LUNCH */);
+  }
+  return ordered;
 }
 function formatDdMmYy(dateKey) {
   const match = dateKey.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -543,15 +567,28 @@ function evaluateBarcodeScan(input) {
         { ...baseRoomMeta, shift: "OFF_SHIFT" }
       );
     }
+    if (isStayExpiredAfter1500(matchedRoom.checkOutDate, refMs)) {
+      return baseUnknown(
+        `Rejected: Stay ended on ${formatDdMmYy(matchedRoom.checkOutDate)} (auto-release after 15:00 GMT+3).`,
+        baseRoomMeta
+      );
+    }
     const matchedGuestEntry = (matchedRoom.guestBarcodes ?? []).find(
       (g) => g.serial.toUpperCase() === normalizedSerial
     );
-    const guestAllowedShifts = matchedGuestEntry ? getGuestAllowedShifts(matchedGuestEntry, matchedRoom.allowedShifts) : matchedRoom.allowedShifts;
+    const baseGuestShifts = matchedGuestEntry ? getGuestAllowedShifts(matchedGuestEntry, matchedRoom.allowedShifts) : matchedRoom.allowedShifts;
+    const guestAllowedShifts = getDateAllowedShifts(
+      baseGuestShifts,
+      matchedRoom.checkInDate,
+      matchedRoom.checkOutDate,
+      gmt3Date
+    );
     if (!guestAllowedShifts.includes(activeShift)) {
+      const ruleHint = matchedRoom.checkInDate < matchedRoom.checkOutDate && gmt3Date === matchedRoom.checkInDate ? "check-in day starts at Dinner" : matchedRoom.checkInDate < matchedRoom.checkOutDate && gmt3Date === matchedRoom.checkOutDate ? "check-out day ends after Lunch" : `eligible: ${guestAllowedShifts.map((s) => getShiftLabel(s)).join(", ") || "none"}`;
       return baseUnknown(
         `Rejected: Room ${matchedRoom.roomNumber} Guest ${matchedGuestNumber ?? 1} is not eligible for ${getShiftLabel(
           activeShift
-        )} shift (eligible: ${guestAllowedShifts.map((s) => getShiftLabel(s)).join(", ")}).`,
+        )} shift (${ruleHint}).`,
         baseRoomMeta
       );
     }
@@ -634,13 +671,26 @@ function evaluateBarcodeScan(input) {
         { ...baseSpecialMeta, shift: "OFF_SHIFT" }
       );
     }
+    if (isStayExpiredAfter1500(matchedSpecial.validUntil, refMs)) {
+      return baseUnknown(
+        `Rejected: Pass ended on ${formatDdMmYy(matchedSpecial.validUntil)} (auto-expired after 15:00 GMT+3).`,
+        baseSpecialMeta
+      );
+    }
     const matchedSpecialEntry = (matchedSpecial.guestBarcodes ?? []).find(
       (g) => g.serial.toUpperCase() === normalizedSerial
     );
-    const specialAllowedShifts = matchedSpecialEntry ? getGuestAllowedShifts(matchedSpecialEntry, matchedSpecial.allowedShifts) : matchedSpecial.allowedShifts;
+    const baseSpecialShifts = matchedSpecialEntry ? getGuestAllowedShifts(matchedSpecialEntry, matchedSpecial.allowedShifts) : matchedSpecial.allowedShifts;
+    const specialAllowedShifts = getDateAllowedShifts(
+      baseSpecialShifts,
+      matchedSpecial.validFrom,
+      matchedSpecial.validUntil,
+      gmt3Date
+    );
     if (!specialAllowedShifts.includes(activeShift)) {
+      const ruleHint = matchedSpecial.validFrom < matchedSpecial.validUntil && gmt3Date === matchedSpecial.validFrom ? "start date begins at Dinner" : matchedSpecial.validFrom < matchedSpecial.validUntil && gmt3Date === matchedSpecial.validUntil ? "end date ends after Lunch" : `eligible: ${specialAllowedShifts.map((s) => getShiftLabel(s)).join(", ") || "none"}`;
       return baseUnknown(
-        `Rejected: ${catLabel} pass is not valid for ${getShiftLabel(activeShift)} shift.`,
+        `Rejected: ${catLabel} pass is not valid for ${getShiftLabel(activeShift)} shift (${ruleHint}).`,
         baseSpecialMeta
       );
     }
@@ -681,7 +731,14 @@ function computeShiftReportBreakdown(params) {
     for (const r of params.rooms) {
       if (r.status === "CHECKED_IN" /* CHECKED_IN */ && r.checkInDate && r.checkOutDate && params.reportDate >= r.checkInDate && params.reportDate <= r.checkOutDate) {
         const entries = r.guestBarcodes ?? [];
-        const eligiblePaxForShift = entries.length > 0 ? entries.filter((g) => getGuestAllowedShifts(g, r.allowedShifts).includes(shift.id)).length : r.allowedShifts.includes(shift.id) ? r.paxCount : 0;
+        const eligiblePaxForShift = entries.length > 0 ? entries.filter(
+          (g) => getDateAllowedShifts(
+            getGuestAllowedShifts(g, r.allowedShifts),
+            r.checkInDate,
+            r.checkOutDate,
+            params.reportDate
+          ).includes(shift.id)
+        ).length : getDateAllowedShifts(r.allowedShifts, r.checkInDate, r.checkOutDate, params.reportDate).includes(shift.id) ? r.paxCount : 0;
         if (eligiblePaxForShift > 0) {
           if (r.buffetType === "Indonesian" /* INDONESIAN */) eligibleIndonesian += eligiblePaxForShift;
           else eligibleArabic += eligiblePaxForShift;
@@ -691,7 +748,14 @@ function computeShiftReportBreakdown(params) {
     for (const sp of params.specialBarcodes) {
       if (sp.isActive && params.reportDate >= sp.validFrom && params.reportDate <= sp.validUntil) {
         const entries = sp.guestBarcodes ?? [];
-        const eligiblePaxForShift = entries.length > 0 ? entries.filter((g) => getGuestAllowedShifts(g, sp.allowedShifts).includes(shift.id)).length : sp.allowedShifts.includes(shift.id) ? sp.paxCount : 0;
+        const eligiblePaxForShift = entries.length > 0 ? entries.filter(
+          (g) => getDateAllowedShifts(
+            getGuestAllowedShifts(g, sp.allowedShifts),
+            sp.validFrom,
+            sp.validUntil,
+            params.reportDate
+          ).includes(shift.id)
+        ).length : getDateAllowedShifts(sp.allowedShifts, sp.validFrom, sp.validUntil, params.reportDate).includes(shift.id) ? sp.paxCount : 0;
         if (eligiblePaxForShift > 0) {
           if (sp.buffetType === "Indonesian" /* INDONESIAN */) eligibleIndonesian += eligiblePaxForShift;
           else eligibleArabic += eligiblePaxForShift;
@@ -770,16 +834,30 @@ function computeEligibleGuestsReport(params) {
     }).slice().sort((a, b) => a.hotelId.localeCompare(b.hotelId) || a.roomNumber - b.roomNumber);
     for (const r of activeRooms) {
       const entries = r.guestBarcodes ?? [];
-      const matchingEntries = entries.length > 0 ? mealFilter === "ALL" ? entries : entries.filter((g) => getGuestAllowedShifts(g, r.allowedShifts).includes(mealFilter)) : [];
       if (entries.length > 0) {
-        if (matchingEntries.length === 0) continue;
-        for (const g of matchingEntries) {
-          const gs = getGuestAllowedShifts(g, r.allowedShifts);
-          if (gs.includes("BREAKFAST" /* BREAKFAST */)) breakfastGuests += 1;
-          if (gs.includes("LUNCH" /* LUNCH */)) lunchGuests += 1;
-          if (gs.includes("DINNER" /* DINNER */)) dinnerGuests += 1;
+        const dateScopedEntries = entries.map((g) => ({
+          entry: g,
+          effectiveShifts: getDateAllowedShifts(
+            getGuestAllowedShifts(g, r.allowedShifts),
+            r.checkInDate,
+            r.checkOutDate,
+            reportDate
+          )
+        }));
+        const matchingScoped = dateScopedEntries.filter(
+          (x) => mealFilter === "ALL" ? x.effectiveShifts.length > 0 : x.effectiveShifts.includes(mealFilter)
+        );
+        if (matchingScoped.length === 0) continue;
+        for (const item of matchingScoped) {
+          if (item.effectiveShifts.includes("BREAKFAST" /* BREAKFAST */)) breakfastGuests += 1;
+          if (item.effectiveShifts.includes("LUNCH" /* LUNCH */)) lunchGuests += 1;
+          if (item.effectiveShifts.includes("DINNER" /* DINNER */)) dinnerGuests += 1;
         }
-        const unionShifts = getUniqueShiftUnion(matchingEntries, r.allowedShifts);
+        const effectiveEntries = matchingScoped.map((x) => ({
+          ...x.entry,
+          allowedShifts: x.effectiveShifts
+        }));
+        const unionShifts = getUniqueShiftUnion(effectiveEntries, []);
         rows.push({
           id: `elig-room-${r.id}`,
           hotelId: r.hotelId,
@@ -788,20 +866,25 @@ function computeEligibleGuestsReport(params) {
           label: `Room ${r.roomNumber}`,
           nationality: r.nationality || "Guest",
           buffetType: r.buffetType,
-          paxCount: matchingEntries.length,
+          paxCount: effectiveEntries.length,
           checkInDate: r.checkInDate,
           checkOutDate: r.checkOutDate,
           allowedShifts: unionShifts,
-          mealSummary: formatHybridMealSummary(matchingEntries, r.allowedShifts),
-          isHybrid: isHybridGuestMeals(entries, r.allowedShifts),
-          barcodes: matchingEntries.map((g) => g.serial),
+          mealSummary: formatHybridMealSummary(effectiveEntries, unionShifts),
+          isHybrid: isHybridGuestMeals(
+            dateScopedEntries.filter((x) => x.effectiveShifts.length > 0).map((x) => ({ ...x.entry, allowedShifts: x.effectiveShifts })),
+            unionShifts
+          ),
+          barcodes: effectiveEntries.map((g) => g.serial),
           notes: r.notes || ""
         });
       } else {
-        if (mealFilter !== "ALL" && !r.allowedShifts.includes(mealFilter)) continue;
-        if (r.allowedShifts.includes("BREAKFAST" /* BREAKFAST */)) breakfastGuests += r.paxCount;
-        if (r.allowedShifts.includes("LUNCH" /* LUNCH */)) lunchGuests += r.paxCount;
-        if (r.allowedShifts.includes("DINNER" /* DINNER */)) dinnerGuests += r.paxCount;
+        const effectiveShifts = getDateAllowedShifts(r.allowedShifts, r.checkInDate, r.checkOutDate, reportDate);
+        if (effectiveShifts.length === 0) continue;
+        if (mealFilter !== "ALL" && !effectiveShifts.includes(mealFilter)) continue;
+        if (effectiveShifts.includes("BREAKFAST" /* BREAKFAST */)) breakfastGuests += r.paxCount;
+        if (effectiveShifts.includes("LUNCH" /* LUNCH */)) lunchGuests += r.paxCount;
+        if (effectiveShifts.includes("DINNER" /* DINNER */)) dinnerGuests += r.paxCount;
         rows.push({
           id: `elig-room-${r.id}`,
           hotelId: r.hotelId,
@@ -813,8 +896,8 @@ function computeEligibleGuestsReport(params) {
           paxCount: r.paxCount,
           checkInDate: r.checkInDate,
           checkOutDate: r.checkOutDate,
-          allowedShifts: [...r.allowedShifts],
-          mealSummary: r.allowedShifts.map((s) => getShiftLabel(s)).join(" / "),
+          allowedShifts: effectiveShifts,
+          mealSummary: effectiveShifts.map((s) => getShiftLabel(s)).join(" / "),
           isHybrid: false,
           barcodes: [],
           notes: r.notes || ""
@@ -831,15 +914,30 @@ function computeEligibleGuestsReport(params) {
     }).slice().sort((a, b) => a.hotelId.localeCompare(b.hotelId) || a.category.localeCompare(b.category));
     for (const sp of activeSpecials) {
       const entries = sp.guestBarcodes ?? [];
-      const matchingEntries = entries.length > 0 ? mealFilter === "ALL" ? entries : entries.filter((g) => getGuestAllowedShifts(g, sp.allowedShifts).includes(mealFilter)) : [];
       if (entries.length > 0) {
-        if (matchingEntries.length === 0) continue;
-        for (const g of matchingEntries) {
-          const gs = getGuestAllowedShifts(g, sp.allowedShifts);
-          if (gs.includes("BREAKFAST" /* BREAKFAST */)) breakfastGuests += 1;
-          if (gs.includes("LUNCH" /* LUNCH */)) lunchGuests += 1;
-          if (gs.includes("DINNER" /* DINNER */)) dinnerGuests += 1;
+        const dateScopedEntries = entries.map((g) => ({
+          entry: g,
+          effectiveShifts: getDateAllowedShifts(
+            getGuestAllowedShifts(g, sp.allowedShifts),
+            sp.validFrom,
+            sp.validUntil,
+            reportDate
+          )
+        }));
+        const matchingScoped = dateScopedEntries.filter(
+          (x) => mealFilter === "ALL" ? x.effectiveShifts.length > 0 : x.effectiveShifts.includes(mealFilter)
+        );
+        if (matchingScoped.length === 0) continue;
+        for (const item of matchingScoped) {
+          if (item.effectiveShifts.includes("BREAKFAST" /* BREAKFAST */)) breakfastGuests += 1;
+          if (item.effectiveShifts.includes("LUNCH" /* LUNCH */)) lunchGuests += 1;
+          if (item.effectiveShifts.includes("DINNER" /* DINNER */)) dinnerGuests += 1;
         }
+        const effectiveEntries = matchingScoped.map((x) => ({
+          ...x.entry,
+          allowedShifts: x.effectiveShifts
+        }));
+        const unionShifts = getUniqueShiftUnion(effectiveEntries, []);
         rows.push({
           id: `elig-sp-${sp.id}`,
           hotelId: sp.hotelId,
@@ -848,20 +946,25 @@ function computeEligibleGuestsReport(params) {
           label: `${getSpecialCategoryLabel(sp.category)} (${getSpecialCategoryCode(sp.category)})`,
           nationality: sp.nationality || "Guest",
           buffetType: sp.buffetType,
-          paxCount: matchingEntries.length,
+          paxCount: effectiveEntries.length,
           checkInDate: sp.validFrom,
           checkOutDate: sp.validUntil,
-          allowedShifts: getUniqueShiftUnion(matchingEntries, sp.allowedShifts),
-          mealSummary: formatHybridMealSummary(matchingEntries, sp.allowedShifts),
-          isHybrid: isHybridGuestMeals(entries, sp.allowedShifts),
-          barcodes: matchingEntries.map((g) => g.serial),
-          notes: sp.organization || sp.notes || ""
+          allowedShifts: unionShifts,
+          mealSummary: formatHybridMealSummary(effectiveEntries, unionShifts),
+          isHybrid: isHybridGuestMeals(
+            dateScopedEntries.filter((x) => x.effectiveShifts.length > 0).map((x) => ({ ...x.entry, allowedShifts: x.effectiveShifts })),
+            unionShifts
+          ),
+          barcodes: effectiveEntries.map((g) => g.serial),
+          notes: sp.notes || ""
         });
       } else {
-        if (mealFilter !== "ALL" && !sp.allowedShifts.includes(mealFilter)) continue;
-        if (sp.allowedShifts.includes("BREAKFAST" /* BREAKFAST */)) breakfastGuests += sp.paxCount;
-        if (sp.allowedShifts.includes("LUNCH" /* LUNCH */)) lunchGuests += sp.paxCount;
-        if (sp.allowedShifts.includes("DINNER" /* DINNER */)) dinnerGuests += sp.paxCount;
+        const effectiveShifts = getDateAllowedShifts(sp.allowedShifts, sp.validFrom, sp.validUntil, reportDate);
+        if (effectiveShifts.length === 0) continue;
+        if (mealFilter !== "ALL" && !effectiveShifts.includes(mealFilter)) continue;
+        if (effectiveShifts.includes("BREAKFAST" /* BREAKFAST */)) breakfastGuests += sp.paxCount;
+        if (effectiveShifts.includes("LUNCH" /* LUNCH */)) lunchGuests += sp.paxCount;
+        if (effectiveShifts.includes("DINNER" /* DINNER */)) dinnerGuests += sp.paxCount;
         rows.push({
           id: `elig-sp-${sp.id}`,
           hotelId: sp.hotelId,
@@ -873,11 +976,11 @@ function computeEligibleGuestsReport(params) {
           paxCount: sp.paxCount,
           checkInDate: sp.validFrom,
           checkOutDate: sp.validUntil,
-          allowedShifts: [...sp.allowedShifts],
-          mealSummary: sp.allowedShifts.map((s) => getShiftLabel(s)).join(" / "),
+          allowedShifts: effectiveShifts,
+          mealSummary: effectiveShifts.map((s) => getShiftLabel(s)).join(" / "),
           isHybrid: false,
           barcodes: [],
-          notes: sp.organization || sp.notes || ""
+          notes: sp.notes || ""
         });
       }
     }
@@ -915,11 +1018,17 @@ function computeDailyGuestSummary(params) {
     const activeSpecials = specialBarcodes.filter(
       (sp) => sp.isActive && sp.validFrom && sp.validUntil && date >= sp.validFrom && date <= sp.validUntil
     );
-    const roomGuests = activeRooms.reduce((s, r) => s + r.paxCount, 0);
-    const specialGuests = activeSpecials.reduce((s, sp) => s + sp.paxCount, 0);
-    const totalEligibleGuests = roomGuests + specialGuests;
-    const indonesianEligible = activeRooms.filter((r) => r.buffetType === "Indonesian" /* INDONESIAN */).reduce((s, r) => s + r.paxCount, 0) + activeSpecials.filter((sp) => sp.buffetType === "Indonesian" /* INDONESIAN */).reduce((s, sp) => s + sp.paxCount, 0);
-    const arabicEligible = activeRooms.filter((r) => r.buffetType === "Arabic" /* ARABIC */).reduce((s, r) => s + r.paxCount, 0) + activeSpecials.filter((sp) => sp.buffetType === "Arabic" /* ARABIC */).reduce((s, sp) => s + sp.paxCount, 0);
+    const eligDay = computeEligibleGuestsReport({
+      reportDate: date,
+      mealFilter: "ALL",
+      rooms,
+      specialBarcodes
+    });
+    const roomGuests = eligDay.summary.roomGuests;
+    const specialGuests = eligDay.summary.specialGuests;
+    const totalEligibleGuests = eligDay.summary.totalEligibleGuests;
+    const indonesianEligible = eligDay.summary.indonesianGuests;
+    const arabicEligible = eligDay.summary.arabicGuests;
     const shifts = computeShiftReportBreakdown({
       reportDate: date,
       rooms,
@@ -1615,6 +1724,80 @@ function revokeSession(token) {
 function revokeUserSessions(userId) {
   userRevokedBefore.set(userId, Date.now());
 }
+var SYSTEM_AUTO_ACTOR = {
+  username: "system",
+  fullName: "Auto Checkout (15:00 GMT+3)",
+  role: "superadmin" /* SUPERADMIN */
+};
+function runAutoCheckoutExpired(db, nowMs = Date.now()) {
+  let expiredCount = 0;
+  const nowIso = new Date(nowMs).toISOString();
+  for (const room of db.rooms) {
+    if (room.status === "CHECKED_IN" /* CHECKED_IN */ && isStayExpiredAfter1500(room.checkOutDate, nowMs)) {
+      const removedBarcodes = (room.guestBarcodes ?? []).map((g) => g.serial);
+      const oldCheckOut = room.checkOutDate;
+      const oldPax = room.paxCount;
+      const oldNationality = room.nationality;
+      if (room.printRecordId) {
+        db.printRecords = db.printRecords.filter((p) => p.id !== room.printRecordId);
+      }
+      room.status = "VACANT" /* VACANT */;
+      room.nationality = "";
+      room.buffetType = "Arabic" /* ARABIC */;
+      room.paxCount = 0;
+      room.checkInDate = "";
+      room.checkOutDate = "";
+      room.reservationCode = "";
+      room.barcodeSerial = null;
+      room.guestBarcodes = [];
+      room.printRecordId = null;
+      room.serialVersion += 1;
+      room.allowedShifts = [...ALL_SHIFTS];
+      room.notes = "";
+      room.updatedAt = nowIso;
+      room.updatedBy = "system";
+      appendAuditLog(db, {
+        action: "CHECK_OUT" /* CHECK_OUT */,
+        hotelId: room.hotelId,
+        roomId: room.id,
+        roomNumber: room.roomNumber,
+        actor: SYSTEM_AUTO_ACTOR,
+        target: `Room ${room.roomNumber}`,
+        details: `Auto checkout after 15:00 GMT+3 (checkout date ${oldCheckOut}, ${oldPax} pax, ${oldNationality || "Guest"}). Room released to empty.`,
+        snapshot: {
+          paxCount: oldPax,
+          nationality: oldNationality || "Guest",
+          checkOutDate: oldCheckOut,
+          deletedBarcodes: removedBarcodes
+        }
+      });
+      expiredCount += 1;
+    }
+  }
+  const remainingSpecials = [];
+  for (const sp of db.specialBarcodes) {
+    if (isStayExpiredAfter1500(sp.validUntil, nowMs)) {
+      if (sp.printRecordId) {
+        db.printRecords = db.printRecords.filter((p) => p.id !== sp.printRecordId);
+      }
+      appendAuditLog(db, {
+        action: "DELETE_SPECIAL" /* DELETE_SPECIAL */,
+        hotelId: sp.hotelId,
+        actor: SYSTEM_AUTO_ACTOR,
+        target: `${getSpecialCategoryLabel(sp.category)}`,
+        details: `Auto-expired special pass after 15:00 GMT+3 (end date ${sp.validUntil}, ${sp.paxCount} pax).`
+      });
+      expiredCount += 1;
+    } else {
+      remainingSpecials.push(sp);
+    }
+  }
+  db.specialBarcodes = remainingSpecials;
+  if (expiredCount > 0) {
+    saveDb(db);
+  }
+  return expiredCount;
+}
 function getServerClockPayload() {
   const nowMs = Date.now();
   return {
@@ -1946,6 +2129,7 @@ function createApp() {
     const db = loadDb();
     const user = req.user;
     const nowMs = Date.now();
+    runAutoCheckoutExpired(db, nowMs);
     const gmt3Date = getGmt3DateKey(nowMs);
     const gmt3Time = getGmt3TimeString(nowMs);
     const activeShift = getActiveShift(nowMs);
@@ -2011,6 +2195,7 @@ function createApp() {
   });
   app.get("/api/rooms", requireAuth, (req, res) => {
     const db = loadDb();
+    runAutoCheckoutExpired(db);
     const user = req.user;
     const hotelIdParam = typeof req.query.hotelId === "string" ? req.query.hotelId : "";
     const floorParam = typeof req.query.floor === "string" ? Number(req.query.floor) : NaN;
@@ -2509,6 +2694,7 @@ function createApp() {
   });
   app.get("/api/special-barcodes", requireAuth, (req, res) => {
     const db = loadDb();
+    runAutoCheckoutExpired(db);
     const user = req.user;
     const hotelIdParam = typeof req.query.hotelId === "string" ? req.query.hotelId : "";
     const categoryParam = typeof req.query.category === "string" ? req.query.category : "";
@@ -2546,7 +2732,7 @@ function createApp() {
     const nowTime = getGmt3TimeString();
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const nationality = sanitizeText(req.body?.nationality, 60);
-    const organization = sanitizeText(req.body?.organization, 120);
+    const organization = typeof req.body?.organization === "string" ? sanitizeText(req.body.organization, 120) : "";
     const buffetType = typeof req.body?.buffetType === "string" && VALID_BUFFETS.has(req.body.buffetType) ? req.body.buffetType : "Arabic" /* ARABIC */;
     const paxCount = Number(req.body?.paxCount);
     const validFrom = isDateKey(req.body?.validFrom) ? req.body.validFrom : "";
@@ -2706,6 +2892,7 @@ function createApp() {
       return;
     }
     const db = loadDb();
+    runAutoCheckoutExpired(db);
     const hotelParam = typeof req.query.hotelId === "string" ? req.query.hotelId : "ALL";
     const sourceParam = typeof req.query.sourceType === "string" ? req.query.sourceType : "ALL";
     const printedParam = typeof req.query.printed === "string" ? req.query.printed : "ALL";
@@ -2998,6 +3185,7 @@ function createApp() {
   app.post("/api/scans/verify", requireAuth, (req, res) => {
     const user = req.user;
     const db = loadDb();
+    runAutoCheckoutExpired(db);
     const barcodeSerial = sanitizeText(req.body?.barcodeSerial, 80);
     const shiftParam = typeof req.body?.selectedShift === "string" ? req.body.selectedShift : "AUTO";
     const selectedShift = shiftParam === "AUTO" || VALID_SHIFTS.has(shiftParam) ? shiftParam : "AUTO";
@@ -3050,6 +3238,7 @@ function createApp() {
     const user = req.user;
     const db = loadDb();
     const nowMs = Date.now();
+    runAutoCheckoutExpired(db, nowMs);
     const dateParam = typeof req.query.date === "string" && isDateKey(req.query.date) ? req.query.date : getGmt3DateKey(nowMs);
     const hotelParam = typeof req.query.hotelId === "string" ? req.query.hotelId : "ALL";
     const shiftParam = typeof req.query.shift === "string" ? req.query.shift : "ALL";
@@ -3094,7 +3283,13 @@ function createApp() {
     const totalServedAllShifts = shiftBreakdown.reduce((sum, m) => sum + m.servedGuests, 0);
     const totalIndonesianEligible = shiftBreakdown.reduce((sum, m) => sum + m.eligibleIndonesian, 0);
     const totalArabicEligible = shiftBreakdown.reduce((sum, m) => sum + m.eligibleArabic, 0);
-    const uniqueEligibleGuests = scopedRooms.filter((r) => r.status === "CHECKED_IN" /* CHECKED_IN */ && dateParam >= r.checkInDate && dateParam <= r.checkOutDate).reduce((sum, r) => sum + r.paxCount, 0) + scopedSpecials.filter((sp) => sp.isActive && dateParam >= sp.validFrom && dateParam <= sp.validUntil).reduce((sum, sp) => sum + sp.paxCount, 0);
+    const eligReport = computeEligibleGuestsReport({
+      reportDate: dateParam,
+      mealFilter: "ALL",
+      rooms: scopedRooms,
+      specialBarcodes: scopedSpecials
+    });
+    const uniqueEligibleGuests = eligReport.summary.totalEligibleGuests;
     const summary = {
       reportDate: dateParam,
       uniqueEligibleGuests,
@@ -3122,6 +3317,7 @@ function createApp() {
     const user = req.user;
     const db = loadDb();
     const nowMs = Date.now();
+    runAutoCheckoutExpired(db, nowMs);
     const dateParam = typeof req.query.date === "string" && isDateKey(req.query.date) ? req.query.date : getGmt3DateKey(nowMs);
     const hotelParam = typeof req.query.hotelId === "string" ? req.query.hotelId : "ALL";
     const mealParam = typeof req.query.meal === "string" ? req.query.meal : "ALL";
@@ -3154,6 +3350,7 @@ function createApp() {
     const user = req.user;
     const db = loadDb();
     const nowMs = Date.now();
+    runAutoCheckoutExpired(db, nowMs);
     const today = getGmt3DateKey(nowMs);
     const startParam = typeof req.query.startDate === "string" && isDateKey(req.query.startDate) ? req.query.startDate : addDaysToDateKey(today, -6);
     const endParam = typeof req.query.endDate === "string" && isDateKey(req.query.endDate) ? req.query.endDate : addDaysToDateKey(today, 6);

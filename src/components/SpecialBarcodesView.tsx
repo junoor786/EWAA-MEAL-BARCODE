@@ -59,7 +59,7 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
   );
   const [category, setCategory] = useState<SpecialCategory>(SpecialCategory.OUTSIDE_GUEST);
   const [nationality, setNationality] = useState('Indonesian');
-  const [organization, setOrganization] = useState('');
+  const [customNationality, setCustomNationality] = useState('');
   const [buffetType, setBuffetType] = useState<BuffetType>(BuffetType.ARABIC);
   const [paxCount, setPaxCount] = useState(2);
   const [validFrom, setValidFrom] = useState(today);
@@ -113,6 +113,11 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
     setFormError('');
+    const finalNationality = (nationality === 'Other' ? customNationality : nationality).trim();
+    if (!finalNationality) {
+      setFormError(t('errNationalityReq'));
+      return;
+    }
     if (validFrom < today) {
       setFormError(t('errCheckInOld', { d: formatDdMmYy(today) }));
       return;
@@ -122,8 +127,7 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
       const res = await api.createSpecialBarcode({
         hotelId: formHotel,
         category,
-        nationality,
-        organization: organization.trim(),
+        nationality: finalNationality,
         buffetType,
         paxCount,
         validFrom,
@@ -133,8 +137,8 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
       });
       setBarcodes((prev) => [res.barcode, ...prev]);
       setModalOpen(false);
-      setPrintIds(res.barcode.printRecordId ? [res.barcode.printRecordId] : []);
-      setPrintItems(toStickers(res.barcode));
+      setCustomNationality('');
+      setNotes('');
       setFeedback(
         t('msgSpecialCreated', {
           pax: res.barcode.paxCount,
@@ -185,7 +189,8 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
           type="button"
           onClick={() => {
             setFormError('');
-            setOrganization('');
+            setNationality('Indonesian');
+            setCustomNationality('');
             setValidFrom(today);
             setValidUntil(today);
             setFormHotel(hotelFilter !== 'ALL' ? hotelFilter : allowedHotels[0]);
@@ -233,19 +238,29 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
         </div>
 
         {allowedHotels.length > 1 && (
-          <select
-            aria-label={t('hotel')}
-            value={hotelFilter}
-            onChange={(e) => setHotelFilter(e.target.value as 'ALL' | HotelId)}
-            className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-          >
-            <option value="ALL">{t('bothHotels')}</option>
+          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('hotel')}>
+            <button
+              type="button"
+              onClick={() => setHotelFilter('ALL')}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                hotelFilter === 'ALL' ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              {t('bothHotels')}
+            </button>
             {allowedHotels.map((hid) => (
-              <option key={hid} value={hid}>
-                {hotelName(hid)}
-              </option>
+              <button
+                key={hid}
+                type="button"
+                onClick={() => setHotelFilter(hid)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                  hotelFilter === hid ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                {hotelShortName(hid)}
+              </button>
             ))}
-          </select>
+          </div>
         )}
       </div>
 
@@ -276,7 +291,6 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
                       <p className="font-semibold text-[#0F172A]">
                         {specialCategoryLabel(b.category, true)}
                       </p>
-                      {b.organization && <p className="text-[11px] text-[#64748B]">{b.organization}</p>}
                     </td>
                     <td className="py-3 px-4 text-[#475569] whitespace-nowrap">
                       {hotelShortName(b.hotelId)}
@@ -367,33 +381,45 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="sp-hotel" className="block text-xs font-medium text-[#334155]">{t('hotel')}</label>
-                  <select
-                    id="sp-hotel"
-                    value={formHotel}
-                    disabled={allowedHotels.length === 1}
-                    onChange={(e) => setFormHotel(e.target.value as HotelId)}
-                    className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm"
-                  >
+                <div className="sm:col-span-2">
+                  <span className="block text-xs font-medium text-[#334155] mb-1.5">{t('hotel')}</span>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('hotel')}>
                     {allowedHotels.map((hid) => (
-                      <option key={hid} value={hid}>{hotelName(hid)}</option>
+                      <button
+                        key={hid}
+                        type="button"
+                        disabled={allowedHotels.length === 1}
+                        onClick={() => setFormHotel(hid)}
+                        className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                          formHotel === hid
+                            ? 'border-[#065F46] bg-[#065F46] text-white'
+                            : 'border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        {hotelName(hid)}
+                      </button>
                     ))}
-                  </select>
+                  </div>
                 </div>
 
-                <div>
-                  <label htmlFor="sp-category" className="block text-xs font-medium text-[#334155]">{t('passCategory')}</label>
-                  <select
-                    id="sp-category"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value as SpecialCategory)}
-                    className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm"
-                  >
-                    <option value={SpecialCategory.OUTSIDE_GUEST}>{specialCategoryLabel(SpecialCategory.OUTSIDE_GUEST, true)}</option>
-                    <option value={SpecialCategory.GROUP_LEADER}>{specialCategoryLabel(SpecialCategory.GROUP_LEADER, true)}</option>
-                    <option value={SpecialCategory.PREBOOK}>{specialCategoryLabel(SpecialCategory.PREBOOK, true)}</option>
-                  </select>
+                <div className="sm:col-span-2">
+                  <span className="block text-xs font-medium text-[#334155] mb-1.5">{t('passCategory')}</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="group" aria-label={t('passCategory')}>
+                    {[SpecialCategory.OUTSIDE_GUEST, SpecialCategory.GROUP_LEADER, SpecialCategory.PREBOOK].map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setCategory(cat)}
+                        className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                          category === cat
+                            ? 'border-[#065F46] bg-[#ECFDF5] text-[#065F46]'
+                            : 'border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        {specialCategoryLabel(cat, true)}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div>
@@ -410,30 +436,72 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
                 </div>
 
                 <div>
-                  <label htmlFor="sp-buffet" className="block text-xs font-medium text-[#334155]">{t('buffetType')}</label>
-                  <select
-                    id="sp-buffet"
-                    value={buffetType}
-                    onChange={(e) => setBuffetType(e.target.value as BuffetType)}
-                    className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm"
-                  >
-                    <option value={BuffetType.ARABIC}>{t('arabicBuffet')}</option>
-                    <option value={BuffetType.INDONESIAN}>{t('indonesianBuffet')}</option>
-                  </select>
+                  <span className="block text-xs font-medium text-[#334155] mb-1.5">{t('buffetType')}</span>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('buffetType')}>
+                    <button
+                      type="button"
+                      onClick={() => setBuffetType(BuffetType.INDONESIAN)}
+                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                        buffetType === BuffetType.INDONESIAN
+                          ? 'border-[#16A34A] bg-[#DCFCE7] text-[#14532D]'
+                          : 'border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                      }`}
+                    >
+                      {t('indonesianBuffet')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBuffetType(BuffetType.ARABIC)}
+                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                        buffetType === BuffetType.ARABIC
+                          ? 'border-[#2563EB] bg-[#DBEAFE] text-[#1E3A8A]'
+                          : 'border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                      }`}
+                    >
+                      {t('arabicBuffet')}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label htmlFor="sp-nat" className="block text-xs font-medium text-[#334155]">{t('nationality')}</label>
-                  <select
-                    id="sp-nat"
-                    value={nationality}
-                    onChange={(e) => setNationality(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm"
-                  >
+                  <span className="block text-xs font-medium text-[#334155] mb-1.5">{t('nationality')}</span>
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('nationality')}>
                     {COMMON_NATIONALITIES.map((nat) => (
-                      <option key={nat} value={nat}>{nationalityLabel(nat)}</option>
+                      <button
+                        key={nat}
+                        type="button"
+                        onClick={() => {
+                          setNationality(nat);
+                          if (nat !== 'Other') setCustomNationality('');
+                        }}
+                        className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                          nationality === nat
+                            ? 'border-[#065F46] bg-[#065F46] text-white'
+                            : 'border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        {nationalityLabel(nat)}
+                      </button>
                     ))}
-                  </select>
+                  </div>
+                  {nationality === 'Other' && (
+                    <div className="mt-2.5">
+                      <label htmlFor="sp-custom-nationality" className="block text-xs font-medium text-[#334155] mb-1">
+                        {t('customNationalityLabel')}
+                      </label>
+                      <input
+                        id="sp-custom-nationality"
+                        type="text"
+                        required
+                        autoFocus
+                        maxLength={60}
+                        value={customNationality}
+                        onChange={(e) => setCustomNationality(e.target.value)}
+                        placeholder={t('customNationalityPlaceholder')}
+                        className="w-full rounded-lg border border-[#065F46]/60 bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#065F46] focus:outline-none focus:ring-2 focus:ring-[#065F46]/15"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -470,19 +538,6 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
                   />
                 </div>
 
-                <div className="sm:col-span-2">
-                  <label htmlFor="sp-org" className="block text-xs font-medium text-[#334155]">
-                    {t('groupAgencyLabel')}
-                  </label>
-                  <input
-                    id="sp-org"
-                    type="text"
-                    value={organization}
-                    onChange={(e) => setOrganization(e.target.value)}
-                    placeholder={t('groupAgencyPlaceholder')}
-                    className="mt-1 w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm"
-                  />
-                </div>
 
                 <div className="sm:col-span-2">
                   <span className="block text-xs font-medium text-[#334155] mb-1.5">{t('mealEligibleShifts')}</span>
@@ -529,7 +584,7 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
                   disabled={saving}
                   className="rounded-lg bg-[#065F46] px-4 py-2 text-xs font-medium text-white hover:bg-[#047857] disabled:opacity-60"
                 >
-                  {saving ? t('generating') : t('generatePreview')}
+                  {saving ? t('generating') : t('createPassBtn')}
                 </button>
               </div>
             </form>

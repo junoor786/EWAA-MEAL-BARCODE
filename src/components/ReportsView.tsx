@@ -44,7 +44,7 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
   );
 
   const today = getGmt3DateKey(clockMs);
-  const [activeTab, setActiveTab] = useState<'shifts' | 'eligible' | 'daily'>('shifts');
+  const [activeTab, setActiveTab] = useState<'todayEligible' | 'shifts' | 'eligible' | 'daily'>('todayEligible');
   const [dateFilter, setDateFilter] = useState(today);
   const [hotelFilter, setHotelFilter] = useState<'ALL' | HotelId>(
     allowedHotels.length === 1 ? allowedHotels[0] : 'ALL'
@@ -156,7 +156,21 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
           <p className="text-xs text-[#64748B]">{t('reportsSubtitle')}</p>
         </div>
 
-        <div role="tablist" aria-label={t('navReports')} className="inline-flex items-center gap-1 rounded-lg bg-[#E2E8F0]/70 p-1">
+        <div role="tablist" aria-label={t('navReports')} className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-[#E2E8F0]/70 p-1">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'todayEligible'}
+            onClick={() => {
+              setDateFilter(today);
+              setActiveTab('todayEligible');
+            }}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+              activeTab === 'todayEligible' ? 'bg-[#065F46] text-white shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+            }`}
+          >
+            {t('todaysEligibleTab')}
+          </button>
           <button
             type="button"
             role="tab"
@@ -195,7 +209,87 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
         </div>
       </div>
 
-      {activeTab === 'eligible' ? (
+      {activeTab === 'todayEligible' ? (
+        <div className="space-y-4">
+          {/* Today's Exact Meal & Restaurant Matrix */}
+          <section className="rounded-xl bg-white border border-[#E2E8F0] p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-[#0F172A]">
+                  {t('todaysEligibleTitle')} · <span className="font-mono text-sm text-[#065F46]" dir="ltr">{formatDdMmYy(today)}</span>
+                </h3>
+                <p className="text-xs text-[#64748B] mt-0.5">{t('todaysEligibleDesc')}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => loadReport(false)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC]"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                {t('refresh')}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {shiftBreakdown.map((row) => {
+                const isLive = row.status === 'LIVE';
+                return (
+                  <div
+                    key={row.shift}
+                    className={`rounded-xl border p-4 space-y-3 ${
+                      isLive ? 'border-[#16A34A] bg-[#DCFCE7]/35' : 'border-[#E2E8F0] bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-[#0F172A]">{shiftLabel(row.shift)}</p>
+                        <p className="font-mono text-[11px] text-[#64748B]" dir="ltr">{row.displayRange}</p>
+                      </div>
+                      <span
+                        className={`text-[11px] font-bold ${
+                          isLive ? 'text-[#15803D]' : row.status === 'COMPLETED' ? 'text-[#64748B]' : 'text-[#B45309]'
+                        }`}
+                      >
+                        {shiftStatusLabel(row.status)}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-lg bg-[#DCFCE7] border border-[#86EFAC] px-3 py-2">
+                        <p className="text-[10px] font-semibold text-[#166534]">{t('indonesianBuffet')}</p>
+                        <p className="mt-0.5 text-xl font-bold text-[#14532D] tabular-nums">{row.eligibleIndonesian}</p>
+                        <p className="text-[10px] text-[#166534] tabular-nums">
+                          {t('served')}: {row.servedIndonesian}
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-[#DBEAFE] border border-[#93C5FD] px-3 py-2">
+                        <p className="text-[10px] font-semibold text-[#1D4ED8]">{t('arabicBuffet')}</p>
+                        <p className="mt-0.5 text-xl font-bold text-[#1E3A8A] tabular-nums">{row.eligibleArabic}</p>
+                        <p className="text-[10px] text-[#1D4ED8] tabular-nums">
+                          {t('served')}: {row.servedArabic}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-black/5 text-xs">
+                      <span className="font-medium text-[#475569]">{t('totalEligible')}</span>
+                      <span className="font-bold text-[#0F172A] tabular-nums">{row.eligibleGuests}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <EligibleGuestsReportPanel
+            allowedHotels={allowedHotels}
+            defaultHotel={hotelFilter}
+            dateFilter={today}
+            onDateChange={setDateFilter}
+            clockMs={clockMs}
+          />
+        </div>
+      ) : activeTab === 'eligible' ? (
         <EligibleGuestsReportPanel
           allowedHotels={allowedHotels}
           defaultHotel={hotelFilter}
@@ -250,85 +344,149 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
             </div>
           </div>
 
-          {/* Filter Bar */}
-          <div className="no-print rounded-xl bg-white border border-[#E2E8F0] p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <DatePickerDdMmYy
-              aria-label={t('dateDdMmYy')}
-              value={dateFilter}
-              onChange={(val) => {
-                if (val) setDateFilter(val);
-              }}
-            />
-
-            {allowedHotels.length > 1 && (
-              <select
-                aria-label={t('hotel')}
-                value={hotelFilter}
-                onChange={(e) => setHotelFilter(e.target.value as 'ALL' | HotelId)}
-                className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-              >
-                <option value="ALL">{t('bothHotels')}</option>
-                {allowedHotels.map((hid) => (
-                  <option key={hid} value={hid}>{hotelShortName(hid)}</option>
-                ))}
-              </select>
-            )}
-
-            <select
-              aria-label={t('shift')}
-              value={shiftFilter}
-              onChange={(e) => setShiftFilter(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-            >
-              <option value="ALL">{t('fullDayAllShifts')}</option>
-              {SHIFTS.map((s) => (
-                <option key={s.id} value={s.id}>{shiftLabel(s.id)}</option>
-              ))}
-            </select>
-
-            <select
-              aria-label={t('buffet')}
-              value={buffetFilter}
-              onChange={(e) => setBuffetFilter(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-            >
-              <option value="ALL">{t('allBuffets')}</option>
-              <option value={BuffetType.INDONESIAN}>{buffetLabel(BuffetType.INDONESIAN)}</option>
-              <option value={BuffetType.ARABIC}>{buffetLabel(BuffetType.ARABIC)}</option>
-            </select>
-
-            <select
-              aria-label={t('source')}
-              value={sourceFilter}
-              onChange={(e) => setSourceFilter(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-            >
-              <option value="ALL">{t('roomsAndSpecial')}</option>
-              <option value="ROOM">{t('roomGuests')}</option>
-              <option value="SPECIAL">{t('specialPasses')}</option>
-            </select>
-
-            <select
-              aria-label={t('result')}
-              value={resultFilter}
-              onChange={(e) => setResultFilter(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-            >
-              <option value="ALL">{t('allResults')}</option>
-              <option value={ScanResultStatus.APPROVED}>{t('approvedServed')}</option>
-              <option value={ScanResultStatus.DUPLICATE}>{t('duplicateRejected')}</option>
-              <option value={ScanResultStatus.DENIED}>{t('illegalRejected')}</option>
-            </select>
-
-            <div className="relative col-span-2 sm:col-span-3 lg:col-span-6">
-              <Search className="w-4 h-4 text-[#94A3B8] absolute start-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t('reportsSearchPlaceholder')}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white ps-9 pe-3 py-2 text-xs text-[#0F172A]"
+          {/* Filter Bar (clickable buttons, no dropdowns) */}
+          <div className="no-print rounded-xl bg-white border border-[#E2E8F0] p-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <DatePickerDdMmYy
+                aria-label={t('dateDdMmYy')}
+                value={dateFilter}
+                onChange={(val) => {
+                  if (val) setDateFilter(val);
+                }}
               />
+
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="w-4 h-4 text-[#94A3B8] absolute start-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t('reportsSearchPlaceholder')}
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-white ps-9 pe-3 py-2 text-xs text-[#0F172A]"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F1F5F9]">
+              {allowedHotels.length > 1 && (
+                <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('hotel')}>
+                  <button
+                    type="button"
+                    onClick={() => setHotelFilter('ALL')}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap ${
+                      hotelFilter === 'ALL' ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {t('bothHotels')}
+                  </button>
+                  {allowedHotels.map((hid) => (
+                    <button
+                      key={hid}
+                      type="button"
+                      onClick={() => setHotelFilter(hid)}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap ${
+                        hotelFilter === hid ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                      }`}
+                    >
+                      {hotelShortName(hid)}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('shift')}>
+                <button
+                  type="button"
+                  onClick={() => setShiftFilter('ALL')}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap ${
+                    shiftFilter === 'ALL' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {t('fullDayAllShifts')}
+                </button>
+                {SHIFTS.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setShiftFilter(s.id)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap ${
+                      shiftFilter === s.id ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {shiftLabel(s.id)}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('buffet')}>
+                {(
+                  [
+                    { id: 'ALL', label: t('allBuffets') },
+                    { id: BuffetType.INDONESIAN, label: buffetLabel(BuffetType.INDONESIAN) },
+                    { id: BuffetType.ARABIC, label: buffetLabel(BuffetType.ARABIC) },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setBuffetFilter(opt.id)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap ${
+                      buffetFilter === opt.id
+                        ? opt.id === BuffetType.INDONESIAN
+                          ? 'bg-[#16A34A] text-white'
+                          : opt.id === BuffetType.ARABIC
+                          ? 'bg-[#2563EB] text-white'
+                          : 'bg-white text-[#0F172A] shadow-xs'
+                        : 'text-[#475569] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('source')}>
+                {(
+                  [
+                    { id: 'ALL', label: t('roomsAndSpecial') },
+                    { id: 'ROOM', label: t('roomGuests') },
+                    { id: 'SPECIAL', label: t('specialPasses') },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSourceFilter(opt.id)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap ${
+                      sourceFilter === opt.id ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('result')}>
+                {(
+                  [
+                    { id: 'ALL', label: t('allResults') },
+                    { id: ScanResultStatus.APPROVED, label: t('approvedServed') },
+                    { id: ScanResultStatus.DUPLICATE, label: t('duplicateRejected') },
+                    { id: ScanResultStatus.DENIED, label: t('illegalRejected') },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setResultFilter(opt.id)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap ${
+                      resultFilter === opt.id ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 

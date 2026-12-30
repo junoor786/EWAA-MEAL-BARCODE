@@ -118,7 +118,7 @@ export interface SpecialBarcodeRecord {
   category: SpecialCategory;
   reservationCode: string;
   nationality: string;
-  organization: string;
+  organization?: string;
   buffetType: BuffetType;
   paxCount: number;
   validFrom: string; // YYYY-MM-DD (GMT+3)

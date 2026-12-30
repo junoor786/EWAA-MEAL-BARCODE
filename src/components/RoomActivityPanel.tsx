@@ -93,42 +93,58 @@ export function RoomActivityPanel({ hotelId, initialRoomFilter = '' }: RoomActiv
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-[#F1F5F9]">
-          <div className="relative">
-            <Search className="w-4 h-4 text-[#94A3B8] absolute start-3 top-1/2 -translate-y-1/2" />
+        <div className="space-y-2.5 pt-2 border-t border-[#F1F5F9]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#94A3B8] absolute start-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t('roomActivitySearchPlaceholder')}
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white ps-9 pe-3 py-2 text-xs text-[#0F172A]"
+              />
+            </div>
+
             <input
               type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('roomActivitySearchPlaceholder')}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-white ps-9 pe-3 py-2 text-xs text-[#0F172A]"
+              inputMode="numeric"
+              dir="ltr"
+              aria-label={t('roomActivityRoomFilterPlaceholder')}
+              value={roomNumberInput}
+              onChange={(e) => setRoomNumberInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
+              placeholder={t('roomActivityRoomFilterPlaceholder')}
+              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono text-[#0F172A]"
             />
           </div>
 
-          <input
-            type="text"
-            inputMode="numeric"
-            dir="ltr"
-            aria-label={t('roomActivityRoomFilterPlaceholder')}
-            value={roomNumberInput}
-            onChange={(e) => setRoomNumberInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
-            placeholder={t('roomActivityRoomFilterPlaceholder')}
-            className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono text-[#0F172A]"
-          />
-
-          <select
-            aria-label={t('allRoomActions')}
-            value={actionFilter}
-            onChange={(e) => setActionFilter(e.target.value)}
-            className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-          >
-            <option value="ALL">{t('allRoomActions')}</option>
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('allRoomActions')}>
+            <button
+              type="button"
+              onClick={() => setActionFilter('ALL')}
+              className={`px-2.5 py-1 rounded-md border text-xs font-medium whitespace-nowrap transition-colors ${
+                actionFilter === 'ALL'
+                  ? 'border-[#065F46] bg-[#065F46] text-white'
+                  : 'border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+              }`}
+            >
+              {t('allRoomActions')}
+            </button>
             {ROOM_ACTION_FILTER_OPTIONS.map((act) => (
-              <option key={act} value={act}>
+              <button
+                key={act}
+                type="button"
+                onClick={() => setActionFilter(act)}
+                className={`px-2.5 py-1 rounded-md border text-xs font-medium whitespace-nowrap transition-colors ${
+                  actionFilter === act
+                    ? 'border-[#065F46] bg-[#ECFDF5] text-[#065F46]'
+                    : 'border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                }`}
+              >
                 {auditActionLabel(act)}
-              </option>
+              </button>
             ))}
-          </select>
+          </div>
         </div>
       </div>
 

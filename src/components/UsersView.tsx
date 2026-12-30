@@ -489,19 +489,31 @@ export function UsersView({
                 </div>
               ) : (
                 <div>
-                  <label htmlFor="u-role" className="block text-xs font-medium text-[#334155]">
+                  <span className="block text-xs font-medium text-[#334155] mb-1.5">
                     {t('permissionRole')}
-                  </label>
-                  <select
-                    id="u-role"
-                    value={role}
-                    onChange={(e) => handleRoleChange(e.target.value as UserRole)}
-                    className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A]"
-                  >
-                    <option value={UserRole.SCANNER}>{t('roleScannerDesc')}</option>
-                    <option value={UserRole.ADMIN}>{t('roleAdminDesc')}</option>
-                    <option value={UserRole.SUPERADMIN}>{t('roleSuperDesc')}</option>
-                  </select>
+                  </span>
+                  <div className="grid grid-cols-1 gap-2" role="group" aria-label={t('permissionRole')}>
+                    {(
+                      [
+                        { id: UserRole.SCANNER, label: t('roleScannerDesc') },
+                        { id: UserRole.ADMIN, label: t('roleAdminDesc') },
+                        { id: UserRole.SUPERADMIN, label: t('roleSuperDesc') },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleRoleChange(opt.id)}
+                        className={`text-start rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                          role === opt.id
+                            ? 'border-[#065F46] bg-[#ECFDF5] text-[#065F46]'
+                            : 'border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 

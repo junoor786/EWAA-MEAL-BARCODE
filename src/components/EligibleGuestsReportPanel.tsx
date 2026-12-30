@@ -186,8 +186,8 @@ export function EligibleGuestsReportPanel({
           </div>
         </div>
 
-        {/* Date, Hotel, Buffet, Source */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {/* Date, Hotel, Buffet, Source (clickable buttons, no dropdowns) */}
+        <div className="flex flex-wrap items-end gap-3">
           <div>
             <label htmlFor="elig-date" className="block text-[11px] font-medium text-[#64748B] mb-1">
               {t('reportDateLabel')}
@@ -198,59 +198,96 @@ export function EligibleGuestsReportPanel({
               onChange={(val) => {
                 if (val) onDateChange(val);
               }}
-              className="w-full"
             />
           </div>
 
           {allowedHotels.length > 1 && (
             <div>
-              <label htmlFor="elig-hotel" className="block text-[11px] font-medium text-[#64748B] mb-1">
+              <span className="block text-[11px] font-medium text-[#64748B] mb-1">
                 {t('hotel')}
-              </label>
-              <select
-                id="elig-hotel"
-                value={hotelFilter}
-                onChange={(e) => setHotelFilter(e.target.value as 'ALL' | HotelId)}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-              >
-                <option value="ALL">{t('bothHotels')}</option>
+              </span>
+              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('hotel')}>
+                <button
+                  type="button"
+                  onClick={() => setHotelFilter('ALL')}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                    hotelFilter === 'ALL' ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {t('bothHotels')}
+                </button>
                 {allowedHotels.map((hid) => (
-                  <option key={hid} value={hid}>{hotelShortName(hid)}</option>
+                  <button
+                    key={hid}
+                    type="button"
+                    onClick={() => setHotelFilter(hid)}
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                      hotelFilter === hid ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {hotelShortName(hid)}
+                  </button>
                 ))}
-              </select>
+              </div>
             </div>
           )}
 
           <div>
-            <label htmlFor="elig-buffet" className="block text-[11px] font-medium text-[#64748B] mb-1">
+            <span className="block text-[11px] font-medium text-[#64748B] mb-1">
               {t('buffetType')}
-            </label>
-            <select
-              id="elig-buffet"
-              value={buffetFilter}
-              onChange={(e) => setBuffetFilter(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-            >
-              <option value="ALL">{t('allBuffets')}</option>
-              <option value={BuffetType.INDONESIAN}>{t('indonesianBuffet')}</option>
-              <option value={BuffetType.ARABIC}>{t('arabicBuffet')}</option>
-            </select>
+            </span>
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('buffetType')}>
+              {(
+                [
+                  { id: 'ALL', label: t('allBuffets') },
+                  { id: BuffetType.INDONESIAN, label: t('indonesianBuffet') },
+                  { id: BuffetType.ARABIC, label: t('arabicBuffet') },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setBuffetFilter(opt.id)}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                    buffetFilter === opt.id
+                      ? opt.id === BuffetType.INDONESIAN
+                        ? 'bg-[#16A34A] text-white'
+                        : opt.id === BuffetType.ARABIC
+                        ? 'bg-[#2563EB] text-white'
+                        : 'bg-white text-[#0F172A] shadow-xs'
+                      : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div>
-            <label htmlFor="elig-source" className="block text-[11px] font-medium text-[#64748B] mb-1">
+            <span className="block text-[11px] font-medium text-[#64748B] mb-1">
               {t('guestSourceLabel')}
-            </label>
-            <select
-              id="elig-source"
-              value={sourceFilter}
-              onChange={(e) => setSourceFilter(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-            >
-              <option value="ALL">{t('roomsAndSpecial')}</option>
-              <option value="ROOM">{t('roomsOnly')}</option>
-              <option value="SPECIAL">{t('specialPassesOption')}</option>
-            </select>
+            </span>
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('guestSourceLabel')}>
+              {(
+                [
+                  { id: 'ALL', label: t('roomsAndSpecial') },
+                  { id: 'ROOM', label: t('roomsOnly') },
+                  { id: 'SPECIAL', label: t('specialPassesOption') },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSourceFilter(opt.id)}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                    sourceFilter === opt.id ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

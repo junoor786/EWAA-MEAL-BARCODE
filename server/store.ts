@@ -7,7 +7,9 @@ import {
   getGmt3DateKey,
   getGmt3TimeString,
   getHotelRoomNumbers,
+  getSpecialCategoryLabel,
   isProtectedAdminUsername,
+  isStayExpiredAfter1500,
   pruneAuditLogsByRetention,
 } from '../src/lib/hotel';
 import {
@@ -407,6 +409,95 @@ export function revokeSession(token: string | undefined): void {
 
 export function revokeUserSessions(userId: string): void {
   userRevokedBefore.set(userId, Date.now());
+}
+
+const SYSTEM_AUTO_ACTOR: Pick<StoredUser, 'username' | 'fullName' | 'role'> = {
+  username: 'system',
+  fullName: 'Auto Checkout (15:00 GMT+3)',
+  role: UserRole.SUPERADMIN,
+};
+
+/**
+ * Automatically checks out rooms and deletes expired special barcodes whose
+ * checkout/end date is before today or today at/after 15:00 GMT+3.
+ */
+export function runAutoCheckoutExpired(db: EwaaDatabase, nowMs: number = Date.now()): number {
+  let expiredCount = 0;
+  const nowIso = new Date(nowMs).toISOString();
+
+  for (const room of db.rooms) {
+    if (
+      room.status === RoomStatus.CHECKED_IN &&
+      isStayExpiredAfter1500(room.checkOutDate, nowMs)
+    ) {
+      const removedBarcodes = (room.guestBarcodes ?? []).map((g) => g.serial);
+      const oldCheckOut = room.checkOutDate;
+      const oldPax = room.paxCount;
+      const oldNationality = room.nationality;
+
+      if (room.printRecordId) {
+        db.printRecords = db.printRecords.filter((p) => p.id !== room.printRecordId);
+      }
+
+      room.status = RoomStatus.VACANT;
+      room.nationality = '';
+      room.buffetType = BuffetType.ARABIC;
+      room.paxCount = 0;
+      room.checkInDate = '';
+      room.checkOutDate = '';
+      room.reservationCode = '';
+      room.barcodeSerial = null;
+      room.guestBarcodes = [];
+      room.printRecordId = null;
+      room.serialVersion += 1;
+      room.allowedShifts = [...ALL_SHIFTS];
+      room.notes = '';
+      room.updatedAt = nowIso;
+      room.updatedBy = 'system';
+
+      appendAuditLog(db, {
+        action: AuditAction.CHECK_OUT,
+        hotelId: room.hotelId,
+        roomId: room.id,
+        roomNumber: room.roomNumber,
+        actor: SYSTEM_AUTO_ACTOR,
+        target: `Room ${room.roomNumber}`,
+        details: `Auto checkout after 15:00 GMT+3 (checkout date ${oldCheckOut}, ${oldPax} pax, ${oldNationality || 'Guest'}). Room released to empty.`,
+        snapshot: {
+          paxCount: oldPax,
+          nationality: oldNationality || 'Guest',
+          checkOutDate: oldCheckOut,
+          deletedBarcodes: removedBarcodes,
+        },
+      });
+      expiredCount += 1;
+    }
+  }
+
+  const remainingSpecials: SpecialBarcodeRecord[] = [];
+  for (const sp of db.specialBarcodes) {
+    if (isStayExpiredAfter1500(sp.validUntil, nowMs)) {
+      if (sp.printRecordId) {
+        db.printRecords = db.printRecords.filter((p) => p.id !== sp.printRecordId);
+      }
+      appendAuditLog(db, {
+        action: AuditAction.DELETE_SPECIAL,
+        hotelId: sp.hotelId,
+        actor: SYSTEM_AUTO_ACTOR,
+        target: `${getSpecialCategoryLabel(sp.category)}`,
+        details: `Auto-expired special pass after 15:00 GMT+3 (end date ${sp.validUntil}, ${sp.paxCount} pax).`,
+      });
+      expiredCount += 1;
+    } else {
+      remainingSpecials.push(sp);
+    }
+  }
+  db.specialBarcodes = remainingSpecials;
+
+  if (expiredCount > 0) {
+    saveDb(db);
+  }
+  return expiredCount;
 }
 
 export function getServerClockPayload() {

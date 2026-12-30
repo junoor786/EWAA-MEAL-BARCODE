@@ -30,6 +30,7 @@ import { BarcodeSvg } from './BarcodeSvg';
 import { DatePickerDdMmYy } from './DatePickerDdMmYy';
 import { PrintBarcodeModal, PrintableStickerItem } from './PrintBarcodeModal';
 import { RoomActivityPanel } from './RoomActivityPanel';
+import { RoomOccupancyChart } from './RoomOccupancyChart';
 
 interface RoomsViewProps {
   user: UserPublic;
@@ -88,6 +89,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
 
   const today = getGmt3DateKey(clockMs);
   const [nationality, setNationality] = useState('Indonesian');
+  const [customNationality, setCustomNationality] = useState('');
   const [buffetType, setBuffetType] = useState<BuffetType>(BuffetType.INDONESIAN);
   const [paxCount, setPaxCount] = useState(2);
   const [checkInDate, setCheckInDate] = useState(today);
@@ -163,16 +165,28 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
   }, [floorNumbers, filteredRooms, rooms, search, statusFilter, buffetFilter]);
 
   const hotelStats = useMemo(() => {
-    const checkedIn = rooms.filter((r) => r.status === RoomStatus.CHECKED_IN).length;
+    const checkedInRooms = rooms.filter((r) => r.status === RoomStatus.CHECKED_IN);
+    const checkedIn = checkedInRooms.length;
     const vacant = rooms.filter((r) => r.status === RoomStatus.VACANT).length;
-    return { checkedIn, vacant };
-  }, [rooms]);
+    const indonesianRooms = checkedInRooms.filter((r) => r.buffetType === BuffetType.INDONESIAN).length;
+    const arabicRooms = checkedInRooms.filter((r) => r.buffetType === BuffetType.ARABIC).length;
+    const outTodayRooms = checkedInRooms.filter((r) => r.checkOutDate === today).length;
+    return { checkedIn, vacant, indonesianRooms, arabicRooms, outTodayRooms };
+  }, [rooms, today]);
 
   const openRoomModal = (room: RoomRecord) => {
     setActiveRoom(room);
     setModalError('');
     const isCI = room.status === RoomStatus.CHECKED_IN;
-    setNationality(isCI && room.nationality ? room.nationality : 'Indonesian');
+    const savedNat = isCI && room.nationality ? room.nationality.trim() : 'Indonesian';
+    const isPresetNat = COMMON_NATIONALITIES.some((n) => n !== 'Other' && n === savedNat);
+    if (isPresetNat) {
+      setNationality(savedNat);
+      setCustomNationality('');
+    } else {
+      setNationality('Other');
+      setCustomNationality(savedNat === 'Other' ? '' : savedNat);
+    }
     setBuffetType(isCI ? room.buffetType : BuffetType.INDONESIAN);
     setPaxCount(isCI ? Math.min(Math.max(room.paxCount, 1), MAX_GUESTS_PER_ROOM) : 2);
     setCheckInDate(isCI && room.checkInDate ? room.checkInDate : today);
@@ -290,7 +304,8 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
     if (!activeRoom) return;
     setModalError('');
 
-    if (!nationality.trim()) {
+    const finalNationality = (nationality === 'Other' ? customNationality : nationality).trim();
+    if (!finalNationality) {
       setModalError(t('errNationalityReq'));
       return;
     }
@@ -321,7 +336,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
         activeRoom.status === RoomStatus.CHECKED_IN
           ? (
               await api.updateRoom(activeRoom.id, {
-                nationality: nationality.trim(),
+                nationality: finalNationality,
                 buffetType,
                 paxCount,
                 checkInDate,
@@ -333,7 +348,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
             ).room
           : (
               await api.checkInRoom(activeRoom.id, {
-                nationality: nationality.trim(),
+                nationality: finalNationality,
                 buffetType,
                 paxCount,
                 checkInDate,
@@ -459,6 +474,15 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
         </div>
       </div>
 
+      {/* Filled vs Remaining Pie / Donut Chart */}
+      <RoomOccupancyChart
+        totalRooms={hotelCfg.totalRooms}
+        indonesianRooms={hotelStats.indonesianRooms}
+        arabicRooms={hotelStats.arabicRooms}
+        outTodayRooms={hotelStats.outTodayRooms}
+        vacantRooms={hotelStats.vacant}
+      />
+
       {feedback && (
         <div className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-xs font-medium text-[#065F46]">
           {feedback}
@@ -518,8 +542,8 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
         </div>
 
         {viewMode !== 'activity' && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-[#F1F5F9]">
-            <div className="relative">
+          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#F1F5F9]">
+            <div className="relative flex-1 min-w-[200px]">
               <Search className="w-4 h-4 text-[#94A3B8] absolute start-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -530,27 +554,53 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
               />
             </div>
 
-            <select
-              aria-label={t('allRoomStatuses')}
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'ALL' | RoomStatus)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-            >
-              <option value="ALL">{t('allRoomStatuses')}</option>
-              <option value={RoomStatus.CHECKED_IN}>{t('checkedIn')}</option>
-              <option value={RoomStatus.VACANT}>{t('emptyVacant')}</option>
-            </select>
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('allRoomStatuses')}>
+              {(
+                [
+                  { id: 'ALL', label: t('all') },
+                  { id: RoomStatus.CHECKED_IN, label: t('checkedIn') },
+                  { id: RoomStatus.VACANT, label: t('emptyVacant') },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setStatusFilter(opt.id)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                    statusFilter === opt.id ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
 
-            <select
-              aria-label={t('allBuffetTypes')}
-              value={buffetFilter}
-              onChange={(e) => setBuffetFilter(e.target.value as 'ALL' | BuffetType)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
-            >
-              <option value="ALL">{t('allBuffetTypes')}</option>
-              <option value={BuffetType.INDONESIAN}>{t('indonesianBuffet')}</option>
-              <option value={BuffetType.ARABIC}>{t('arabicBuffet')}</option>
-            </select>
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('allBuffetTypes')}>
+              {(
+                [
+                  { id: 'ALL', label: t('allBuffets') },
+                  { id: BuffetType.INDONESIAN, label: t('indonesianBuffet') },
+                  { id: BuffetType.ARABIC, label: t('arabicBuffet') },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setBuffetFilter(opt.id)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                    buffetFilter === opt.id
+                      ? opt.id === BuffetType.INDONESIAN
+                        ? 'bg-[#16A34A] text-white'
+                        : opt.id === BuffetType.ARABIC
+                        ? 'bg-[#2563EB] text-white'
+                        : 'bg-white text-[#0F172A] shadow-xs'
+                      : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -570,13 +620,33 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
         </div>
       ) : viewMode === 'floors' ? (
         <div className="space-y-4" data-testid="all-floors-list">
+          {/* Compact Color Legend */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-xs text-[#475569]">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <span className="w-3 h-3 rounded-sm bg-[#DCFCE7] border border-[#22C55E]" />
+              {t('indonesianBuffet')}
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <span className="w-3 h-3 rounded-sm bg-[#DBEAFE] border border-[#3B82F6]" />
+              {t('arabicBuffet')}
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <span className="w-3 h-3 rounded-sm bg-[#FEF3C7] border border-[#F59E0B]" />
+              {t('outToday')}
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <span className="w-3 h-3 rounded-sm bg-[#F8FAFC] border border-[#CBD5E1]" />
+              {t('emptyVacant')}
+            </span>
+          </div>
+
           {floorSections.map((section) => (
             <section
               key={section.floor}
               data-testid={`floor-section-${section.floor}`}
               className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden"
             >
-              <div className="px-4 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+              <div className="px-4 py-2.5 bg-gradient-to-r from-[#F8FAFC] to-[#F1F5F9] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <h3 className="text-sm font-semibold text-[#0F172A]">{t('floorN', { n: section.floor })}</h3>
                   <span className="text-xs text-[#64748B] tabular-nums">
@@ -586,7 +656,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                     ({t('roomsCount', { n: section.totalOnFloor })})
                   </span>
                 </div>
-                <span className="text-xs font-medium tabular-nums text-[#065F46]">
+                <span className="text-xs font-semibold tabular-nums text-[#065F46]">
                   {t('floorCheckedInEmpty', {
                     ci: section.checkedInOnFloor,
                     empty: section.totalOnFloor - section.checkedInOnFloor,
@@ -603,44 +673,61 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                   >
                     {rowRooms.map((room) => {
                       const isCheckedIn = room.status === RoomStatus.CHECKED_IN;
+                      const isOutToday = isCheckedIn && room.checkOutDate === today;
+                      const isIndo = isCheckedIn && room.buffetType === BuffetType.INDONESIAN;
+                      const cardColor = !isCheckedIn
+                        ? 'bg-[#F8FAFC] border-[#CBD5E1] hover:border-[#0284C7] hover:bg-[#F0F9FF]'
+                        : isOutToday
+                        ? 'bg-[#FEF3C7] border-[#F59E0B] hover:border-[#B45309] shadow-xs'
+                        : isIndo
+                        ? 'bg-[#DCFCE7] border-[#22C55E] hover:border-[#15803D] shadow-xs'
+                        : 'bg-[#DBEAFE] border-[#3B82F6] hover:border-[#1D4ED8] shadow-xs';
+                      const numColor = !isCheckedIn
+                        ? 'text-[#334155]'
+                        : isOutToday
+                        ? 'text-[#78350F]'
+                        : isIndo
+                        ? 'text-[#14532D]'
+                        : 'text-[#1E3A8A]';
+                      const subColor = !isCheckedIn
+                        ? 'text-[#64748B]'
+                        : isOutToday
+                        ? 'text-[#92400E]'
+                        : isIndo
+                        ? 'text-[#166534]'
+                        : 'text-[#1D4ED8]';
                       return (
                         <button
                           key={room.id}
                           type="button"
                           onClick={() => openRoomModal(room)}
-                          className={`text-start rounded-lg border px-2.5 py-2 transition-colors flex flex-col justify-between min-h-[76px] ${
-                            isCheckedIn
-                              ? 'bg-[#ECFDF5] border-[#A7F3D0] hover:border-[#065F46]'
-                              : 'bg-white border-[#E2E8F0] hover:border-[#94A3B8]'
-                          }`}
+                          className={`text-start rounded-lg border px-2.5 py-2 transition-all flex flex-col justify-between min-h-[82px] ${cardColor}`}
                         >
                           <div className="flex items-center justify-between gap-1">
-                            <span className="font-mono text-xs font-semibold text-[#0F172A] tabular-nums" dir="ltr">
+                            <span className={`font-mono text-xs font-bold tabular-nums ${numColor}`} dir="ltr">
                               {room.roomNumber}
                             </span>
-                            <span
-                              className={`text-[10px] font-semibold tabular-nums whitespace-nowrap ${
-                                isCheckedIn ? 'text-[#065F46]' : 'text-[#94A3B8]'
-                              }`}
-                            >
+                            <span className={`text-[10px] font-bold tabular-nums whitespace-nowrap ${subColor}`}>
                               {isCheckedIn ? t('paxShort', { n: room.paxCount }) : t('empty')}
                             </span>
                           </div>
 
                           {isCheckedIn ? (
-                            <div className="mt-1">
-                              <p className="text-[11px] font-medium text-[#0F172A] truncate">
+                            <div className="mt-1 space-y-0.5">
+                              <p className={`text-[11px] font-semibold truncate ${numColor}`}>
                                 {nationalityLabel(room.nationality)}
                               </p>
-                              <p className="text-[10px] text-[#475569] truncate">
-                                {room.buffetType === BuffetType.INDONESIAN
+                              <p className={`text-[10px] font-medium truncate ${subColor}`}>
+                                {isOutToday
+                                  ? t('outToday')
+                                  : isIndo
                                   ? t('indoShort')
                                   : buffetLabel(BuffetType.ARABIC)}{' '}
-                                · <span dir="ltr" className="font-mono inline-block">{formatDdMmYy(room.checkInDate)}</span>
+                                · <span dir="ltr" className="font-mono inline-block">{formatDdMmYy(room.checkOutDate)}</span>
                               </p>
                             </div>
                           ) : (
-                            <p className="mt-1 text-[10px] text-[#94A3B8]">{t('checkInAction')}</p>
+                            <p className="mt-1 text-[10px] font-medium text-[#64748B]">{t('checkInAction')}</p>
                           )}
                         </button>
                       );
@@ -668,21 +755,36 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F1F5F9]">
-                {filteredRooms.map((room) => (
-                  <tr key={room.id} className="hover:bg-[#F8FAFC]">
-                    <td className="py-2.5 px-4 font-mono font-semibold text-[#0F172A] tabular-nums" dir="ltr">
+                {filteredRooms.map((room) => {
+                  const isCi = room.status === RoomStatus.CHECKED_IN;
+                  const isOut = isCi && room.checkOutDate === today;
+                  const isIndo = isCi && room.buffetType === BuffetType.INDONESIAN;
+                  const rowBg = !isCi
+                    ? 'hover:bg-[#F8FAFC]'
+                    : isOut
+                    ? 'bg-[#FEF3C7]/45 hover:bg-[#FEF3C7]/75'
+                    : isIndo
+                    ? 'bg-[#DCFCE7]/40 hover:bg-[#DCFCE7]/70'
+                    : 'bg-[#DBEAFE]/40 hover:bg-[#DBEAFE]/70';
+                  return (
+                  <tr key={room.id} className={rowBg}>
+                    <td className="py-2.5 px-4 font-mono font-bold text-[#0F172A] tabular-nums" dir="ltr">
                       {room.roomNumber}
                     </td>
                     <td className="py-2.5 px-4 whitespace-nowrap">
-                      <span className={`font-medium ${room.status === RoomStatus.CHECKED_IN ? 'text-[#065F46]' : 'text-[#64748B]'}`}>
-                        {room.status === RoomStatus.CHECKED_IN ? t('checkedIn') : t('empty')}
+                      <span
+                        className={`font-semibold ${
+                          isOut ? 'text-[#B45309]' : isIndo ? 'text-[#15803D]' : isCi ? 'text-[#1D4ED8]' : 'text-[#64748B]'
+                        }`}
+                      >
+                        {isOut ? t('outToday') : isCi ? t('checkedIn') : t('empty')}
                       </span>
                     </td>
                     <td className="py-2.5 px-4 text-[#0F172A]">
                       {room.nationality ? nationalityLabel(room.nationality) : '—'}
                     </td>
-                    <td className="py-2.5 px-4 text-[#475569]">
-                      {room.status === RoomStatus.CHECKED_IN ? buffetLabel(room.buffetType) : '—'}
+                    <td className="py-2.5 px-4 font-medium text-[#334155]">
+                      {isCi ? buffetLabel(room.buffetType) : '—'}
                     </td>
                     <td className="py-2.5 px-4 tabular-nums text-[#334155]" dir="ltr">
                       {room.status === RoomStatus.CHECKED_IN ? `${room.paxCount} / 5` : '—'}
@@ -715,7 +817,8 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -826,54 +929,98 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
               <form onSubmit={handleSaveRoom} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="room-pax" className="block text-xs font-medium text-[#334155]">
+                    <span className="block text-xs font-medium text-[#334155] mb-1.5">
                       {t('guestsInRoom')}
-                    </label>
-                    <select
-                      id="room-pax"
-                      value={paxCount}
-                      onChange={(e) => setPaxCount(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A] tabular-nums"
-                    >
+                    </span>
+                    <div className="grid grid-cols-5 gap-2" role="group" aria-label={t('guestsInRoom')}>
                       {[1, 2, 3, 4, 5].map((n) => (
-                        <option key={n} value={n}>
-                          {t('guestOptionLabel', { n })}
-                        </option>
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setPaxCount(n)}
+                          className={`rounded-lg border py-2 text-sm font-semibold tabular-nums transition-colors ${
+                            paxCount === n
+                              ? 'border-[#065F46] bg-[#065F46] text-white'
+                              : 'border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F8FAFC]'
+                          }`}
+                        >
+                          {n}
+                        </button>
                       ))}
-                    </select>
+                    </div>
                   </div>
 
                   <div>
-                    <label htmlFor="room-buffet" className="block text-xs font-medium text-[#334155]">
+                    <span className="block text-xs font-medium text-[#334155] mb-1.5">
                       {t('buffetType')}
-                    </label>
-                    <select
-                      id="room-buffet"
-                      value={buffetType}
-                      onChange={(e) => setBuffetType(e.target.value as BuffetType)}
-                      className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A]"
-                    >
-                      <option value={BuffetType.INDONESIAN}>{t('indonesianBuffet')}</option>
-                      <option value={BuffetType.ARABIC}>{t('arabicBuffet')}</option>
-                    </select>
+                    </span>
+                    <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('buffetType')}>
+                      <button
+                        type="button"
+                        onClick={() => setBuffetType(BuffetType.INDONESIAN)}
+                        className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                          buffetType === BuffetType.INDONESIAN
+                            ? 'border-[#16A34A] bg-[#DCFCE7] text-[#14532D]'
+                            : 'border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        {t('indonesianBuffet')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBuffetType(BuffetType.ARABIC)}
+                        className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                          buffetType === BuffetType.ARABIC
+                            ? 'border-[#2563EB] bg-[#DBEAFE] text-[#1E3A8A]'
+                            : 'border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        {t('arabicBuffet')}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label htmlFor="room-nationality" className="block text-xs font-medium text-[#334155]">
+                    <span className="block text-xs font-medium text-[#334155] mb-1.5">
                       {t('nationality')}
-                    </label>
-                    <select
-                      id="room-nationality"
-                      value={nationality}
-                      onChange={(e) => setNationality(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A]"
-                    >
+                    </span>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('nationality')}>
                       {COMMON_NATIONALITIES.map((nat) => (
-                        <option key={nat} value={nat}>
+                        <button
+                          key={nat}
+                          type="button"
+                          onClick={() => {
+                            setNationality(nat);
+                            if (nat !== 'Other') setCustomNationality('');
+                          }}
+                          className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                            nationality === nat
+                              ? 'border-[#065F46] bg-[#065F46] text-white'
+                              : 'border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F8FAFC]'
+                          }`}
+                        >
                           {nationalityLabel(nat)}
-                        </option>
+                        </button>
                       ))}
-                    </select>
+                    </div>
+                    {nationality === 'Other' && (
+                      <div className="mt-2.5">
+                        <label htmlFor="room-custom-nationality" className="block text-xs font-medium text-[#334155] mb-1">
+                          {t('customNationalityLabel')}
+                        </label>
+                        <input
+                          id="room-custom-nationality"
+                          type="text"
+                          required
+                          autoFocus
+                          maxLength={60}
+                          value={customNationality}
+                          onChange={(e) => setCustomNationality(e.target.value)}
+                          placeholder={t('customNationalityPlaceholder')}
+                          className="w-full rounded-lg border border-[#065F46]/60 bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#065F46] focus:outline-none focus:ring-2 focus:ring-[#065F46]/15"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div>

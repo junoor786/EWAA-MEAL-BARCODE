@@ -140,36 +140,54 @@ export function ScannerView({ user, initialHotelId, clockMs }: ScannerViewProps)
 
           <div className="flex flex-wrap items-center gap-2">
             {allowedHotels.length > 1 && (
-              <select
-                aria-label={t('restaurantHotel')}
-                value={selectedHotel}
-                onChange={(e) => setSelectedHotel(e.target.value as 'ALL' | HotelId)}
-                className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs text-[#0F172A]"
-              >
-                <option value="ALL">{t('allHotels')}</option>
+              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('restaurantHotel')}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedHotel('ALL')}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                    selectedHotel === 'ALL' ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {t('allHotels')}
+                </button>
                 {allowedHotels.map((hid) => (
-                  <option key={hid} value={hid}>
-                    {hotelName(hid)}
-                  </option>
+                  <button
+                    key={hid}
+                    type="button"
+                    onClick={() => setSelectedHotel(hid)}
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                      selectedHotel === hid ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {hotelShortName(hid)}
+                  </button>
                 ))}
-              </select>
+              </div>
             )}
 
-            <select
-              aria-label={t('shift')}
-              value={selectedShift}
-              onChange={(e) => setSelectedShift(e.target.value as 'AUTO' | ShiftId)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs text-[#0F172A]"
-            >
-              <option value="AUTO">
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1F5F9] p-1" role="group" aria-label={t('shift')}>
+              <button
+                type="button"
+                onClick={() => setSelectedShift('AUTO')}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                  selectedShift === 'AUTO' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
                 {t('autoShift', { shift: liveShift ? shiftLabel(liveShift) : t('offShift') })}
-              </option>
+              </button>
               {SHIFTS.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {shiftLabel(s.id)} ({s.displayRange})
-                </option>
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSelectedShift(s.id)}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                    selectedShift === s.id ? 'bg-[#065F46] text-white' : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {shiftLabel(s.id)}
+                </button>
               ))}
-            </select>
+            </div>
           </div>
         </div>
 

@@ -64,6 +64,7 @@ import {
   replaceSyncedUsers,
   revokeSession,
   revokeUserSessions,
+  runAutoCheckoutExpired,
   saveDb,
   StoredUser,
   toPublicUser,
@@ -317,6 +318,7 @@ export function createApp(): express.Express {
     const db = loadDb();
     const user = req.user!;
     const nowMs = Date.now();
+    runAutoCheckoutExpired(db, nowMs);
     const gmt3Date = getGmt3DateKey(nowMs);
     const gmt3Time = getGmt3TimeString(nowMs);
     const activeShift = getActiveShift(nowMs);
@@ -401,6 +403,7 @@ export function createApp(): express.Express {
 
   app.get('/api/rooms', requireAuth, (req: AuthedRequest, res) => {
     const db = loadDb();
+    runAutoCheckoutExpired(db);
     const user = req.user!;
     const hotelIdParam = typeof req.query.hotelId === 'string' ? req.query.hotelId : '';
     const floorParam = typeof req.query.floor === 'string' ? Number(req.query.floor) : NaN;
@@ -954,6 +957,7 @@ export function createApp(): express.Express {
 
   app.get('/api/special-barcodes', requireAuth, (req: AuthedRequest, res) => {
     const db = loadDb();
+    runAutoCheckoutExpired(db);
     const user = req.user!;
     const hotelIdParam = typeof req.query.hotelId === 'string' ? req.query.hotelId : '';
     const categoryParam = typeof req.query.category === 'string' ? req.query.category : '';
@@ -1006,7 +1010,7 @@ export function createApp(): express.Express {
     const nowIso = new Date().toISOString();
 
     const nationality = sanitizeText(req.body?.nationality, 60);
-    const organization = sanitizeText(req.body?.organization, 120);
+    const organization = typeof req.body?.organization === 'string' ? sanitizeText(req.body.organization, 120) : '';
     const buffetType = typeof req.body?.buffetType === 'string' && VALID_BUFFETS.has(req.body.buffetType)
       ? (req.body.buffetType as BuffetType)
       : BuffetType.ARABIC;
@@ -1194,6 +1198,7 @@ export function createApp(): express.Express {
       return;
     }
     const db = loadDb();
+    runAutoCheckoutExpired(db);
     const hotelParam = typeof req.query.hotelId === 'string' ? req.query.hotelId : 'ALL';
     const sourceParam = typeof req.query.sourceType === 'string' ? req.query.sourceType : 'ALL';
     const printedParam = typeof req.query.printed === 'string' ? req.query.printed : 'ALL';
@@ -1559,6 +1564,7 @@ export function createApp(): express.Express {
   app.post('/api/scans/verify', requireAuth, (req: AuthedRequest, res) => {
     const user = req.user!;
     const db = loadDb();
+    runAutoCheckoutExpired(db);
     const barcodeSerial = sanitizeText(req.body?.barcodeSerial, 80);
     const shiftParam = typeof req.body?.selectedShift === 'string' ? req.body.selectedShift : 'AUTO';
     const selectedShift: ShiftId | 'AUTO' =
@@ -1621,6 +1627,7 @@ export function createApp(): express.Express {
     const user = req.user!;
     const db = loadDb();
     const nowMs = Date.now();
+    runAutoCheckoutExpired(db, nowMs);
 
     const dateParam = typeof req.query.date === 'string' && isDateKey(req.query.date)
       ? req.query.date
@@ -1681,14 +1688,14 @@ export function createApp(): express.Express {
     const totalIndonesianEligible = shiftBreakdown.reduce((sum, m) => sum + m.eligibleIndonesian, 0);
     const totalArabicEligible = shiftBreakdown.reduce((sum, m) => sum + m.eligibleArabic, 0);
 
-    // Unique eligible guests in-house/special on reportDate (for headcount context)
-    const uniqueEligibleGuests =
-      scopedRooms
-        .filter((r) => r.status === RoomStatus.CHECKED_IN && dateParam >= r.checkInDate && dateParam <= r.checkOutDate)
-        .reduce((sum, r) => sum + r.paxCount, 0) +
-      scopedSpecials
-        .filter((sp) => sp.isActive && dateParam >= sp.validFrom && dateParam <= sp.validUntil)
-        .reduce((sum, sp) => sum + sp.paxCount, 0);
+    // Unique eligible guests on reportDate respecting arrival/departure meal rules
+    const eligReport = computeEligibleGuestsReport({
+      reportDate: dateParam,
+      mealFilter: 'ALL',
+      rooms: scopedRooms,
+      specialBarcodes: scopedSpecials,
+    });
+    const uniqueEligibleGuests = eligReport.summary.totalEligibleGuests;
 
     const summary = {
       reportDate: dateParam,
@@ -1723,6 +1730,7 @@ export function createApp(): express.Express {
     const user = req.user!;
     const db = loadDb();
     const nowMs = Date.now();
+    runAutoCheckoutExpired(db, nowMs);
     const dateParam = typeof req.query.date === 'string' && isDateKey(req.query.date)
       ? req.query.date
       : getGmt3DateKey(nowMs);
@@ -1766,6 +1774,7 @@ export function createApp(): express.Express {
     const user = req.user!;
     const db = loadDb();
     const nowMs = Date.now();
+    runAutoCheckoutExpired(db, nowMs);
     const today = getGmt3DateKey(nowMs);
     const startParam = typeof req.query.startDate === 'string' && isDateKey(req.query.startDate)
       ? req.query.startDate
