@@ -6,7 +6,6 @@ import path2 from "node:path";
 import { createServer as createViteServer } from "vite";
 
 // server/app.ts
-import "dotenv/config";
 import express from "express";
 import crypto4 from "node:crypto";
 
@@ -1440,16 +1439,20 @@ function buildInitialSeed() {
 }
 var cachedDb = null;
 function ensureDataDir() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+  } catch (err) {
+    console.error("Unable to ensure data directory (continuing in memory):", err);
   }
 }
 function loadDb() {
   if (cachedDb) return cachedDb;
   ensureDataDir();
   let existingUsers = [];
-  if (fs.existsSync(STORE_PATH)) {
-    try {
+  try {
+    if (fs.existsSync(STORE_PATH)) {
       const raw = fs.readFileSync(STORE_PATH, "utf8");
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.users)) {
@@ -1474,9 +1477,9 @@ function loadDb() {
         }
         return cachedDb;
       }
-    } catch (err) {
-      console.error("Failed to read store, re-initializing:", err);
     }
+  } catch (err) {
+    console.error("Failed to read store, re-initializing:", err);
   }
   const seed = buildInitialSeed();
   cachedDb = {
@@ -1493,11 +1496,15 @@ function loadDb() {
   return cachedDb;
 }
 function saveDb(db) {
-  ensureDataDir();
-  const tmpPath = `${STORE_PATH}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(db, null, 2), "utf8");
-  fs.renameSync(tmpPath, STORE_PATH);
   cachedDb = db;
+  try {
+    ensureDataDir();
+    const tmpPath = `${STORE_PATH}.${process.pid}.${Date.now()}.${Math.floor(Math.random() * 1e4)}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(db, null, 2), "utf8");
+    fs.renameSync(tmpPath, STORE_PATH);
+  } catch (err) {
+    console.error("Unable to persist store to disk (kept in memory):", err);
+  }
 }
 function isAdminInitialized() {
   const db = loadDb();
@@ -3349,6 +3356,13 @@ function createApp() {
   });
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "API endpoint not found." });
+  });
+  app.use((err, _req, res, _next) => {
+    console.error("Unhandled API error:", err);
+    if (res.headersSent) return;
+    res.status(500).json({
+      error: err instanceof Error ? err.message : "Internal server error."
+    });
   });
   return app;
 }
