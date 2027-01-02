@@ -167,10 +167,10 @@ export function PrintCenterView({ user, sourceType, initialHotelId }: PrintCente
     <div className="space-y-5">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-[#0F172A]">
+          <h2 className="text-lg font-bold text-white drop-shadow-xs">
             {sourceType === 'ROOM' ? t('printCenterHeading') : t('printSpecialPageHeading')}
           </h2>
-          <p className="text-xs text-[#64748B]">
+          <p className="text-xs text-rose-100/85">
             {sourceType === 'ROOM' ? t('printCenterSubtitle') : t('printSpecialPageSubtitle')}
           </p>
         </div>
@@ -179,7 +179,7 @@ export function PrintCenterView({ user, sourceType, initialHotelId }: PrintCente
           type="button"
           disabled={selectedRecords.length === 0}
           onClick={() => openBulkPrint(selectedRecords)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#9F1239] to-[#B91C1C] px-4 py-2.5 text-xs font-semibold text-white hover:from-[#881337] hover:to-[#991B1B] shadow-xs disabled:opacity-50 whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#E11D48] to-[#B91C1C] px-4 py-2.5 text-xs font-semibold text-white ring-1 ring-white/30 shadow-lg hover:from-[#F43F5E] hover:to-[#DC2626] disabled:opacity-50 whitespace-nowrap transition-all"
         >
           <Printer className="w-4 h-4" />
           {t('printSelectedBtn', { rec: selectedRecords.length, labels: selectedStickerCount })}

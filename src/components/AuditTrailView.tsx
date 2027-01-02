@@ -52,8 +52,8 @@ export function AuditTrailView({ user }: AuditTrailViewProps) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-[#0F172A]">{t('auditTrailTitle')}</h2>
-        <p className="text-xs text-[#64748B]">
+        <h2 className="text-lg font-bold text-white drop-shadow-xs">{t('auditTrailTitle')}</h2>
+        <p className="text-xs text-rose-100/85">
           {t('auditTrailDesc', { days: retentionDays })}
         </p>
       </div>

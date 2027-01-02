@@ -30,6 +30,40 @@ let pool: pg.Pool | null = null;
 let poolConnectionString: string | null = null;
 let schemaInitialized = false;
 
+let warnedInvalidConnectionString = false;
+
+function normalizePostgresConnectionString(raw: string): string {
+  let s = raw.trim();
+  if (!s) return '';
+
+  // Strip accidental "DATABASE_URL=..." / "POSTGRES_URL=..." prefix
+  s = s.replace(/^(?:DATABASE_URL|POSTGRES_URL|POSTGRES_PRISMA_URL|POSTGRES_URL_NON_POOLING)\s*=\s*/i, '').trim();
+  // Strip accidental "psql " prefix (common when copying from Neon)
+  s = s.replace(/^psql\s+/i, '').trim();
+  // Strip matching surrounding single or double quotes
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    s = s.slice(1, -1).trim();
+  }
+  if (!s) return '';
+
+  // Reject non-PostgreSQL values (placeholders, empty quotes, etc.) so pg-connection-string
+  // never falls back to its internal dummy host "base".
+  if (!/^postgres(?:ql)?:\/\//i.test(s)) {
+    return '';
+  }
+
+  try {
+    const parsed = new URL(s);
+    const host = parsed.hostname.trim().toLowerCase();
+    if (!host || host === 'base' || host === 'host' || host.startsWith('[') || host.includes('your-')) {
+      return '';
+    }
+    return s;
+  } catch {
+    return '';
+  }
+}
+
 export function getPostgresConnectionString(): string {
   const candidates = [
     process.env.DATABASE_URL,
@@ -38,8 +72,16 @@ export function getPostgresConnectionString(): string {
     process.env.POSTGRES_URL_NON_POOLING,
   ];
   for (const val of candidates) {
-    if (typeof val === 'string' && val.trim().length > 0) {
-      return val.trim();
+    if (typeof val !== 'string' || val.trim().length === 0) continue;
+    const normalized = normalizePostgresConnectionString(val);
+    if (normalized) {
+      return normalized;
+    }
+    if (!warnedInvalidConnectionString) {
+      warnedInvalidConnectionString = true;
+      console.warn(
+        'Ignoring invalid PostgreSQL connection string (expected a valid postgres:// or postgresql:// URL). Falling back to local store.'
+      );
     }
   }
   return '';

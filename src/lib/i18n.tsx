@@ -1308,20 +1308,37 @@ export function useI18n(): I18nContextValue {
   return ctx;
 }
 
-export function LanguageToggle({ compact = false }: { compact?: boolean }) {
+export function LanguageToggle({
+  compact = false,
+  variant = 'light',
+}: {
+  compact?: boolean;
+  variant?: 'light' | 'dark';
+}) {
   const { lang, setLang } = useI18n();
+  const isDark = variant === 'dark';
   return (
     <div
       role="group"
       aria-label="Language switch"
       dir="ltr"
-      className="inline-flex items-center rounded-lg border border-[#E8CFD2] bg-[#FFF5F5] p-0.5 text-xs font-medium shrink-0"
+      className={`inline-flex items-center rounded-lg border p-0.5 text-xs font-medium shrink-0 ${
+        isDark
+          ? 'border-white/25 bg-white/10 backdrop-blur-sm'
+          : 'border-[#E8CFD2] bg-[#FFF5F5]'
+      }`}
     >
       <button
         type="button"
         onClick={() => setLang('en')}
         className={`rounded-md ${compact ? 'px-2 py-1' : 'px-2.5 py-1'} transition-colors whitespace-nowrap ${
-          lang === 'en' ? 'bg-white text-[#9F1239] shadow-xs font-semibold' : 'text-[#64748B] hover:text-[#881337]'
+          lang === 'en'
+            ? isDark
+              ? 'bg-white text-[#881337] shadow-xs font-semibold'
+              : 'bg-white text-[#9F1239] shadow-xs font-semibold'
+            : isDark
+              ? 'text-white/80 hover:text-white'
+              : 'text-[#64748B] hover:text-[#881337]'
         }`}
       >
         EN
@@ -1330,7 +1347,13 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
         type="button"
         onClick={() => setLang('ar')}
         className={`rounded-md ${compact ? 'px-2 py-1' : 'px-2.5 py-1'} transition-colors whitespace-nowrap ${
-          lang === 'ar' ? 'bg-white text-[#9F1239] shadow-xs font-semibold' : 'text-[#64748B] hover:text-[#881337]'
+          lang === 'ar'
+            ? isDark
+              ? 'bg-white text-[#881337] shadow-xs font-semibold'
+              : 'bg-white text-[#9F1239] shadow-xs font-semibold'
+            : isDark
+              ? 'text-white/80 hover:text-white'
+              : 'text-[#64748B] hover:text-[#881337]'
         }`}
       >
         العربية

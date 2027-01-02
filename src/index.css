@@ -183,6 +183,389 @@
   animation: mealTwinkle 2.8s ease-in-out infinite;
 }
 
+/* ---------- Diamond Crystal Dark Ruby Sidebar, Nav & Header ---------- */
+.crystal-sidebar {
+  position: relative;
+  overflow: hidden;
+  background-color: #2A0307;
+  background-image:
+    linear-gradient(175deg, rgba(42, 3, 7, 0.84) 0%, rgba(74, 8, 15, 0.76) 46%, rgba(28, 2, 5, 0.92) 100%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 210, 210, 0.04) 0px,
+      rgba(255, 210, 210, 0.04) 1px,
+      transparent 1px,
+      transparent 20px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 210, 210, 0.04) 0px,
+      rgba(255, 210, 210, 0.04) 1px,
+      transparent 1px,
+      transparent 20px
+    ),
+    url('/assets/aistudio/image_fd0907a9.png');
+  background-size: cover, auto, auto, cover;
+  background-position: center;
+  border-inline-end: 1px solid rgba(255, 198, 198, 0.22);
+  box-shadow: 8px 0 36px -10px rgba(15, 0, 2, 0.75), inset -1px 0 0 rgba(255, 215, 215, 0.14);
+}
+
+.crystal-sidebar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 100% 38% at 20% 0%, rgba(239, 68, 68, 0.24) 0%, transparent 65%),
+    radial-gradient(ellipse 85% 32% at 90% 100%, rgba(185, 28, 28, 0.26) 0%, transparent 65%),
+    linear-gradient(128deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, 0.03) 56%, transparent 74%);
+}
+
+.crystal-header {
+  background-color: #360409;
+  background-image:
+    linear-gradient(90deg, rgba(46, 4, 9, 0.9) 0%, rgba(96, 10, 19, 0.84) 50%, rgba(40, 3, 8, 0.92) 100%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 210, 210, 0.035) 0px,
+      rgba(255, 210, 210, 0.035) 1px,
+      transparent 1px,
+      transparent 22px
+    ),
+    url('/assets/aistudio/image_fd0907a9.png');
+  background-size: cover, auto, cover;
+  background-position: center;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 1px solid rgba(255, 198, 198, 0.22);
+  box-shadow: 0 10px 28px -12px rgba(15, 0, 2, 0.7), inset 0 1px 0 rgba(255, 224, 224, 0.18);
+}
+
+.crystal-nav-item {
+  position: relative;
+  overflow: hidden;
+  background-color: #3B050B;
+  background-image:
+    linear-gradient(135deg, rgba(255, 215, 215, 0.12) 0%, rgba(72, 6, 13, 0.72) 38%, rgba(36, 2, 6, 0.86) 100%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 228, 230, 0.04) 0px,
+      rgba(255, 228, 230, 0.04) 1px,
+      transparent 1px,
+      transparent 12px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 228, 230, 0.04) 0px,
+      rgba(255, 228, 230, 0.04) 1px,
+      transparent 1px,
+      transparent 12px
+    ),
+    url('/assets/aistudio/image_fd0907a9.png');
+  background-size: cover, auto, auto, cover;
+  background-position: center;
+  border: 1px solid rgba(255, 190, 190, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 230, 0.24),
+    inset 0 -2px 5px rgba(12, 0, 2, 0.72),
+    0 4px 10px -6px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 0.2s ease, border-color 0.22s ease, box-shadow 0.22s ease, filter 0.2s ease;
+}
+
+.crystal-nav-item::after {
+  content: '';
+  position: absolute;
+  top: -25%;
+  left: 0;
+  width: 44%;
+  height: 150%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 220, 220, 0.34) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translateX(-160%) skewX(-24deg);
+  opacity: 0;
+}
+
+.crystal-nav-item:hover {
+  border-color: rgba(254, 202, 202, 0.46);
+  filter: brightness(1.16);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 235, 235, 0.4),
+    inset 0 -2px 6px rgba(20, 0, 3, 0.75),
+    0 8px 18px -6px rgba(185, 28, 28, 0.45);
+  transform: translateX(2px);
+}
+
+.crystal-nav-item:hover::after {
+  animation: crystalSweep 0.95s ease-out;
+}
+
+html[dir="rtl"] .crystal-nav-item:hover {
+  transform: translateX(-2px);
+}
+
+.crystal-nav-active {
+  position: relative;
+  overflow: hidden;
+  background-color: #6B0912;
+  background-image:
+    linear-gradient(135deg, rgba(255, 230, 230, 0.28) 0%, rgba(153, 17, 29, 0.62) 34%, rgba(68, 5, 11, 0.8) 72%, rgba(185, 28, 28, 0.48) 100%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 235, 235, 0.085) 0px,
+      rgba(255, 235, 235, 0.085) 1px,
+      transparent 1px,
+      transparent 11px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 235, 235, 0.085) 0px,
+      rgba(255, 235, 235, 0.085) 1px,
+      transparent 1px,
+      transparent 11px
+    ),
+    url('/assets/aistudio/image_fd0907a9.png');
+  background-size: cover, auto, auto, cover;
+  background-position: center;
+  border: 1px solid rgba(254, 215, 215, 0.62);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 240, 240, 0.68),
+    inset 0 -2px 8px rgba(28, 1, 5, 0.82),
+    0 0 20px -4px rgba(220, 38, 38, 0.58),
+    0 8px 20px -6px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.crystal-nav-active::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.04) 44%,
+    rgba(0, 0, 0, 0.22) 100%
+  );
+}
+
+.crystal-nav-active::after {
+  content: '';
+  position: absolute;
+  top: -25%;
+  left: 0;
+  width: 44%;
+  height: 150%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 235, 235, 0.58) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translateX(-160%) skewX(-24deg);
+  animation: crystalSweep 4.8s ease-in-out infinite;
+}
+
+.crystal-footer-card {
+  background-color: #360409;
+  background-image:
+    linear-gradient(145deg, rgba(255, 215, 215, 0.14) 0%, rgba(48, 4, 9, 0.8) 55%, rgba(24, 2, 5, 0.9) 100%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 228, 230, 0.035) 0px,
+      rgba(255, 228, 230, 0.035) 1px,
+      transparent 1px,
+      transparent 14px
+    ),
+    url('/assets/aistudio/image_fd0907a9.png');
+  background-size: cover, auto, cover;
+  background-position: center;
+  border: 1px solid rgba(255, 198, 198, 0.24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 230, 0.26), 0 8px 20px -8px rgba(0, 0, 0, 0.65);
+}
+
+/* ---------- Unique Rich Red Textures per Right-Side Menu Page ---------- */
+
+/* 1. Overview — Royal Crimson Silk Twill */
+.page-texture-overview {
+  background-color: #4A0916;
+  background-image:
+    radial-gradient(ellipse 65% 50% at 88% 8%, rgba(225, 29, 72, 0.34) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 45% at 10% 92%, rgba(180, 83, 9, 0.22) 0%, transparent 70%),
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 228, 230, 0.055) 0px,
+      rgba(255, 228, 230, 0.055) 1px,
+      transparent 1px,
+      transparent 18px
+    ),
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 6px,
+      transparent 6px,
+      transparent 28px
+    ),
+    linear-gradient(145deg, #570B1A 0%, #3E0712 52%, #500A18 100%);
+}
+
+/* 2. Rooms & Check-In — Velvet Garnet Architectural Floorplan Grid */
+.page-texture-rooms {
+  background-color: #4D0A18;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 80% 0%, rgba(244, 63, 94, 0.28) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 45% at 12% 85%, rgba(159, 18, 57, 0.35) 0%, transparent 70%),
+    linear-gradient(rgba(255, 228, 230, 0.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 228, 230, 0.075) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(160deg, #5F0E1F 0%, #430815 58%, #540B1B 100%);
+  background-size: auto, auto, 48px 48px, 48px 48px, 12px 12px, 12px 12px, auto;
+}
+
+/* 3. Special Barcodes — Ruby Damask Diamond Lattice */
+.page-texture-special {
+  background-color: #53091B;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 20% 10%, rgba(251, 113, 133, 0.26) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 50% at 90% 90%, rgba(217, 119, 6, 0.2) 0%, transparent 65%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 228, 230, 0.065) 0px,
+      rgba(255, 228, 230, 0.065) 1px,
+      transparent 1px,
+      transparent 22px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 228, 230, 0.065) 0px,
+      rgba(255, 228, 230, 0.065) 1px,
+      transparent 1px,
+      transparent 22px
+    ),
+    linear-gradient(135deg, #640B20 0%, #420715 55%, #5A0B1E 100%);
+}
+
+/* 4. Print Rooms Barcodes — Scarlet Woven Linen Stock */
+.page-texture-printRooms {
+  background-color: #560C16;
+  background-image:
+    radial-gradient(ellipse 58% 48% at 82% 14%, rgba(220, 38, 38, 0.32) 0%, transparent 70%),
+    radial-gradient(ellipse 52% 45% at 8% 82%, rgba(190, 18, 60, 0.25) 0%, transparent 70%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 235, 238, 0.05) 0px,
+      rgba(255, 235, 238, 0.05) 1px,
+      transparent 1px,
+      transparent 6px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 235, 238, 0.04) 0px,
+      rgba(255, 235, 238, 0.04) 1px,
+      transparent 1px,
+      transparent 6px
+    ),
+    linear-gradient(145deg, #6A101D 0%, #460911 55%, #5A0D18 100%);
+}
+
+/* 5. Print Special Barcode — Carmine Halftone Dot Matrix */
+.page-texture-printSpecial {
+  background-color: #51091C;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 15% 15%, rgba(244, 63, 94, 0.3) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 45% at 88% 82%, rgba(234, 88, 12, 0.22) 0%, transparent 65%),
+    radial-gradient(rgba(255, 228, 230, 0.14) 1.25px, transparent 1.25px),
+    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(155deg, #620C23 0%, #3E0615 58%, #540A1E 100%);
+  background-size: auto, auto, 24px 24px, 24px 24px, auto;
+  background-position: 0 0, 0 0, 0 0, 12px 12px, 0 0;
+}
+
+/* 6. Dining Scanner — Laser Ruby Concentric Rings */
+.page-texture-scanner {
+  background-color: #460814;
+  background-image:
+    radial-gradient(circle at 50% 24%, rgba(225, 29, 72, 0.34) 0%, transparent 55%),
+    radial-gradient(ellipse 60% 45% at 88% 92%, rgba(190, 18, 60, 0.28) 0%, transparent 65%),
+    repeating-radial-gradient(
+      circle at 50% 24%,
+      rgba(255, 228, 230, 0.065) 0px,
+      rgba(255, 228, 230, 0.065) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    linear-gradient(180deg, #5A0B1B 0%, #3B0611 60%, #4C0916 100%);
+}
+
+/* 7. Reports & Logs — Bordeaux Satin Vertical Drapery */
+.page-texture-reports {
+  background-color: #4E0A17;
+  background-image:
+    radial-gradient(ellipse 65% 45% at 85% 5%, rgba(244, 63, 94, 0.26) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 45% at 15% 95%, rgba(217, 119, 6, 0.2) 0%, transparent 70%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 22px,
+      rgba(0, 0, 0, 0.05) 22px,
+      rgba(0, 0, 0, 0.05) 44px
+    ),
+    linear-gradient(135deg, #600E1F 0%, #420713 55%, #520A19 100%);
+}
+
+/* 8. Audit Trail — Merlot Horizontal Ledger Rules */
+.page-texture-audit {
+  background-color: #480A14;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 10% 8%, rgba(220, 38, 38, 0.28) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 45% at 92% 90%, rgba(159, 18, 57, 0.3) 0%, transparent 65%),
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 228, 230, 0.07) 0px,
+      rgba(255, 228, 230, 0.07) 1px,
+      transparent 1px,
+      transparent 20px
+    ),
+    linear-gradient(160deg, #590D1A 0%, #3A0710 55%, #4A0A15 100%);
+}
+
+/* 9. User Management — Rosewood Velvet Geometric Bokeh */
+.page-texture-users {
+  background-color: #4F0A1B;
+  background-image:
+    radial-gradient(ellipse 52% 45% at 86% 12%, rgba(251, 113, 133, 0.3) 0%, transparent 65%),
+    radial-gradient(ellipse 48% 44% at 12% 84%, rgba(217, 119, 6, 0.2) 0%, transparent 65%),
+    radial-gradient(circle at 25% 30%, rgba(255, 228, 230, 0.08) 0, rgba(255, 228, 230, 0.08) 2px, transparent 2.5px),
+    repeating-linear-gradient(
+      60deg,
+      rgba(255, 228, 230, 0.045) 0px,
+      rgba(255, 228, 230, 0.045) 1px,
+      transparent 1px,
+      transparent 26px
+    ),
+    repeating-linear-gradient(
+      -60deg,
+      rgba(255, 228, 230, 0.045) 0px,
+      rgba(255, 228, 230, 0.045) 1px,
+      transparent 1px,
+      transparent 26px
+    ),
+    linear-gradient(145deg, #610E22 0%, #400715 55%, #550B1E 100%);
+  background-size: auto, auto, 32px 32px, auto, auto, auto;
+}
+
 /* Exact 75mm x 50mm barcode sticker geometry */
 .label-75x50 {
   width: 75mm;

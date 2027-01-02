@@ -152,11 +152,11 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
       {/* Reports Submenu Tabs */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[#0F172A]">{t('reportsHeading')}</h2>
-          <p className="text-xs text-[#64748B]">{t('reportsSubtitle')}</p>
+          <h2 className="text-lg font-bold text-white drop-shadow-xs">{t('reportsHeading')}</h2>
+          <p className="text-xs text-rose-100/85">{t('reportsSubtitle')}</p>
         </div>
 
-        <div role="tablist" aria-label={t('navReports')} className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#FDF2F3] border border-[#F3D5D8] p-1">
+        <div role="tablist" aria-label={t('navReports')} className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-white/95 border border-white/70 p-1 shadow-md">
           <button
             type="button"
             role="tab"

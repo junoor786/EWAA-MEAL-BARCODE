@@ -85,14 +85,26 @@ export function SidebarLayout({
     setMobileMenuOpen(false);
   };
 
+  const pageTextures: Record<NavTab, string> = {
+    overview: 'page-texture-overview',
+    rooms: 'page-texture-rooms',
+    special: 'page-texture-special',
+    printRooms: 'page-texture-printRooms',
+    printSpecial: 'page-texture-printSpecial',
+    scanner: 'page-texture-scanner',
+    reports: 'page-texture-reports',
+    audit: 'page-texture-audit',
+    users: 'page-texture-users',
+  };
+
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-gradient-to-b from-[#5C0E1B] via-[#831528] to-[#4A0B16] text-white shadow-xl">
-      <div>
+    <div className="crystal-sidebar flex h-full flex-col justify-between text-white">
+      <div className="relative z-10">
         <div className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-white/15">
           <button
             type="button"
             onClick={() => selectTab(user.role === UserRole.SCANNER ? 'scanner' : 'overview')}
-            className="flex-1 flex items-center justify-center rounded-xl bg-white px-3 py-2 shadow-sm hover:shadow-md transition-shadow"
+            className="flex-1 flex items-center justify-center rounded-xl bg-white/95 px-3 py-2 shadow-[0_8px_22px_-8px_rgba(255,228,230,0.45)] ring-1 ring-white/70 hover:bg-white transition-all"
             aria-label={t('brandShort')}
           >
             {!logoFailed ? (
@@ -113,13 +125,13 @@ export function SidebarLayout({
             type="button"
             onClick={() => setMobileMenuOpen(false)}
             aria-label={t('closeNav')}
-            className="lg:hidden p-1.5 rounded-md text-white/75 hover:text-white hover:bg-white/10 shrink-0"
+            className="lg:hidden p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/12 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <nav aria-label="Main navigation" className="p-3 space-y-1">
+        <nav aria-label="Main navigation" className="p-3 space-y-2">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -128,90 +140,102 @@ export function SidebarLayout({
                 key={item.id}
                 type="button"
                 onClick={() => selectTab(item.id)}
-                className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all whitespace-nowrap ${
+                className={`w-full flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm whitespace-nowrap ${
                   isActive
-                    ? 'bg-white text-[#881337] shadow-md font-semibold'
-                    : 'text-white/90 hover:bg-white/12 hover:text-white'
+                    ? 'crystal-nav-active text-white font-semibold'
+                    : 'crystal-nav-item text-rose-50/90 hover:text-white font-medium'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#A31D2B]' : 'text-rose-200/90'}`} />
-                <span className="truncate">{item.label}</span>
+                <Icon
+                  className={`relative z-10 w-4 h-4 shrink-0 transition-transform ${
+                    isActive ? 'text-rose-100 drop-shadow-[0_0_6px_rgba(255,228,230,0.65)]' : 'text-rose-200/80'
+                  }`}
+                />
+                <span className="relative z-10 truncate flex-1 text-start">{item.label}</span>
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="relative z-10 w-2 h-2 rotate-45 bg-gradient-to-br from-white via-rose-200 to-rose-400 shadow-[0_0_8px_rgba(255,228,230,0.9)] shrink-0"
+                  />
+                )}
               </button>
             );
           })}
         </nav>
       </div>
 
-      <div className="border-t border-white/15 p-4 space-y-3 bg-black/15">
-        <div className="text-xs space-y-0.5">
-          <p className="font-semibold text-white truncate">{user.fullName}</p>
-          <p className="text-rose-100/85 truncate">
-            {roleLabel(user.role)} · {hotelScopeLabel}
-          </p>
+      <div className="relative z-10 p-3 border-t border-white/12">
+        <div className="crystal-footer-card rounded-lg p-3.5 space-y-3">
+          <div className="text-xs space-y-0.5">
+            <p className="font-semibold text-white truncate">{user.fullName}</p>
+            <p className="text-rose-100/80 truncate">
+              {roleLabel(user.role)} · {hotelScopeLabel}
+            </p>
+          </div>
+          {!setupMode && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="crystal-nav-item w-full inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-rose-50 hover:text-white"
+            >
+              <LogOut className="relative z-10 w-3.5 h-3.5" />
+              <span className="relative z-10">{t('signOut')}</span>
+            </button>
+          )}
         </div>
-        {!setupMode && (
-          <button
-            type="button"
-            onClick={onLogout}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs font-medium text-white hover:bg-white/20 transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            {t('signOut')}
-          </button>
-        )}
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen w-full flex bg-transparent">
-      <aside className="no-print hidden lg:block w-[248px] shrink-0 sticky top-0 h-screen">
+    <div className="min-h-screen w-full flex bg-[#3A0610]">
+      <aside className="no-print hidden lg:block w-[252px] shrink-0 sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
       {mobileMenuOpen && (
         <div className="no-print fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-[#0F172A]/45 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
-          <aside className="relative z-10 w-[260px] max-w-[82vw] h-full">{sidebarContent}</aside>
+          <div className="fixed inset-0 bg-[#1F0409]/60 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
+          <aside className="relative z-10 w-[264px] max-w-[82vw] h-full">{sidebarContent}</aside>
         </div>
       )}
 
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="no-print sticky top-0 z-30 h-[62px] bg-white/92 backdrop-blur-md border-b border-[#E8CFD2] px-4 sm:px-6 flex items-center justify-between gap-4 shadow-xs">
+      <div className={`flex-1 min-w-0 flex flex-col transition-all duration-300 ${pageTextures[activeTab]} print:bg-none print:bg-white`}>
+        <header className="no-print crystal-header sticky top-0 z-30 h-[62px] px-4 sm:px-6 flex items-center justify-between gap-4 text-white">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label={t('openNav')}
-              className="lg:hidden p-2 -ms-2 rounded-lg text-[#9F1239] hover:bg-[#FFF1F2]"
+              className="lg:hidden p-2 -ms-2 rounded-lg text-white/90 hover:bg-white/15"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="text-base font-bold text-[#1C1917] truncate">
+            <h1 className="text-base font-bold text-white tracking-tight truncate drop-shadow-xs">
               {tabTitles[activeTab]}
             </h1>
           </div>
 
           <div className="flex items-center gap-3 sm:gap-4 shrink-0 text-xs">
-            <span className={`hidden md:inline font-semibold whitespace-nowrap ${activeShift ? 'text-[#047857]' : 'text-[#B45309]'}`}>
+            <span className={`hidden md:inline font-semibold whitespace-nowrap ${activeShift ? 'text-emerald-200' : 'text-amber-200'}`}>
               {activeShift ? t('shiftSuffix', { shift: shiftLabel(activeShift) }) : t('betweenShifts')}
             </span>
-            <span className="hidden md:inline text-[#D6C3C6]" aria-hidden="true">·</span>
-            <span dir="ltr" className="hidden sm:inline font-mono font-semibold text-[#881337] tabular-nums whitespace-nowrap">
+            <span className="hidden md:inline text-white/30" aria-hidden="true">·</span>
+            <span dir="ltr" className="hidden sm:inline font-mono font-semibold text-rose-100 tabular-nums whitespace-nowrap">
               {formatGmt3FullClock(clockMs)}
             </span>
-            <LanguageToggle compact />
+            <LanguageToggle compact variant="dark" />
           </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-5">
           {setupMode && activeTab !== 'users' && (
-            <div className="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-[#FDA4AF] bg-[#FFF1F2] px-4 py-3 text-xs text-[#881337]">
+            <div className="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-rose-200/35 bg-white/12 backdrop-blur-md px-4 py-3 text-xs text-white">
               <p className="font-medium">{t('setupModeBanner')}</p>
               <button
                 type="button"
                 onClick={() => selectTab('users')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#9F1239] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#881337] whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-[#881337] hover:bg-rose-50 whitespace-nowrap shrink-0 shadow-sm"
               >
                 <Users className="w-3.5 h-3.5" />
                 {t('goToCreateAdmin')}
