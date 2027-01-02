@@ -9,7 +9,7 @@ import {
 } from './types';
 
 function mealSelectionLabel(meal: MealSelectionFilter): string {
-  if (meal === 'ALL') return 'All Meals (Breakfast, Lunch & Dinner)';
+  if (meal === 'ALL') return 'All Meals (Breakfast, Lunch, Dinner, Iftar & Suhoor)';
   return `${getShiftLabel(meal)} Only`;
 }
 
@@ -21,7 +21,7 @@ export function downloadEligibleGuestsPdf(
   const pageWidth = doc.internal.pageSize.getWidth();
 
   // Header band
-  doc.setFillColor(6, 95, 70);
+  doc.setFillColor(159, 18, 57);
   doc.rect(0, 0, pageWidth, 24, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(15);
@@ -53,7 +53,7 @@ export function downloadEligibleGuestsPdf(
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105);
   doc.text(
-    `Buffet Filter: ${options.buffetLabel}   ·   Source: ${options.sourceLabel}   ·   Shift Totals — Breakfast: ${payload.summary.breakfastGuests}   Lunch: ${payload.summary.lunchGuests}   Dinner: ${payload.summary.dinnerGuests}`,
+    `Buffet Filter: ${options.buffetLabel}   ·   Source: ${options.sourceLabel}   ·   Shift Totals — B: ${payload.summary.breakfastGuests}   L: ${payload.summary.lunchGuests}   D: ${payload.summary.dinnerGuests}   Iftar: ${payload.summary.iftarGuests}   Suhoor: ${payload.summary.suhoorGuests}`,
     19,
     42
   );
@@ -134,7 +134,7 @@ export function downloadDailyGuestSummaryPdf(
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
 
-  doc.setFillColor(6, 95, 70);
+  doc.setFillColor(159, 18, 57);
   doc.rect(0, 0, pageWidth, 24, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(15);
@@ -163,19 +163,21 @@ export function downloadDailyGuestSummaryPdf(
 
   const head = [
     [
-      'Date (GMT+3)',
+      'Date',
       'Rooms',
       'Room Pax',
-      'Special Pax',
-      'Eligible Pax',
-      'Indonesian',
+      'Special',
+      'Eligible',
+      'Indo',
       'Arabic',
-      'Breakfast (S/E)',
+      'Breakf (S/E)',
       'Lunch (S/E)',
       'Dinner (S/E)',
-      'Total Served',
-      'Remaining',
-      'Rej / Dup',
+      'Iftar (S/E)',
+      'Suhoor (S/E)',
+      'Served',
+      'Rem',
+      'Rej/Dup',
     ],
   ];
 
@@ -187,12 +189,14 @@ export function downloadDailyGuestSummaryPdf(
     String(d.totalEligibleGuests),
     String(d.indonesianEligible),
     String(d.arabicEligible),
-    `${d.breakfastServed} / ${d.breakfastEligible}`,
-    `${d.lunchServed} / ${d.lunchEligible}`,
-    `${d.dinnerServed} / ${d.dinnerEligible}`,
+    `${d.breakfastServed}/${d.breakfastEligible}`,
+    `${d.lunchServed}/${d.lunchEligible}`,
+    `${d.dinnerServed}/${d.dinnerEligible}`,
+    `${d.iftarServed}/${d.iftarEligible}`,
+    `${d.suhoorServed}/${d.suhoorEligible}`,
     String(d.totalServed),
     String(d.totalRemaining),
-    `${d.rejectedScans} / ${d.duplicateScans}`,
+    `${d.rejectedScans}/${d.duplicateScans}`,
   ]);
 
   const foot = [
@@ -204,12 +208,14 @@ export function downloadDailyGuestSummaryPdf(
       String(payload.totals.sumEligibleGuestDays),
       String(payload.totals.sumIndonesianEligible),
       String(payload.totals.sumArabicEligible),
-      `${payload.totals.sumBreakfastServed} / ${payload.totals.sumBreakfastEligible}`,
-      `${payload.totals.sumLunchServed} / ${payload.totals.sumLunchEligible}`,
-      `${payload.totals.sumDinnerServed} / ${payload.totals.sumDinnerEligible}`,
+      `${payload.totals.sumBreakfastServed}/${payload.totals.sumBreakfastEligible}`,
+      `${payload.totals.sumLunchServed}/${payload.totals.sumLunchEligible}`,
+      `${payload.totals.sumDinnerServed}/${payload.totals.sumDinnerEligible}`,
+      `${payload.totals.sumIftarServed}/${payload.totals.sumIftarEligible}`,
+      `${payload.totals.sumSuhoorServed}/${payload.totals.sumSuhoorEligible}`,
       String(payload.totals.sumServed),
       String(payload.totals.sumRemaining),
-      `${payload.totals.sumRejected} / ${payload.totals.sumDuplicates}`,
+      `${payload.totals.sumRejected}/${payload.totals.sumDuplicates}`,
     ],
   ];
 
@@ -220,22 +226,22 @@ export function downloadDailyGuestSummaryPdf(
     foot,
     theme: 'grid',
     styles: {
-      fontSize: 7.5,
-      cellPadding: 2.3,
+      fontSize: 6.8,
+      cellPadding: 1.9,
       textColor: [15, 23, 42],
       lineColor: [226, 232, 240],
       lineWidth: 0.2,
       halign: 'right',
     },
     headStyles: {
-      fillColor: [15, 23, 42],
+      fillColor: [136, 19, 55],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
       halign: 'center',
     },
     footStyles: {
-      fillColor: [236, 253, 245],
-      textColor: [6, 95, 70],
+      fillColor: [255, 228, 230],
+      textColor: [136, 19, 55],
       fontStyle: 'bold',
     },
     columnStyles: {

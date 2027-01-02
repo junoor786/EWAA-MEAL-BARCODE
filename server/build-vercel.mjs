@@ -29,7 +29,7 @@ async function main() {
     format: 'cjs',
     target: 'node22',
     outfile: path.join(FUNC_DIR, 'index.js'),
-    external: ['fsevents'],
+    external: ['fsevents', 'pg-native'],
     footer: {
       js: 'if (module.exports && typeof module.exports.default === "function") { module.exports = module.exports.default; }',
     },

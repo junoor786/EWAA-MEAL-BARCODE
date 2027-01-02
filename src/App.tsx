@@ -41,6 +41,7 @@ export default function App() {
   const [firebaseAuthorized, setFirebaseAuthorized] = useState(false);
   const [firebaseBusy, setFirebaseBusy] = useState(false);
   const [needsFirebaseConnect, setNeedsFirebaseConnect] = useState(false);
+  const [storageMode, setStorageMode] = useState<'postgres' | 'file'>('file');
 
   const [initialized, setInitialized] = useState(false);
   const [statusError, setStatusError] = useState('');
@@ -100,6 +101,22 @@ export default function App() {
       setStatusError('');
       const activeFbUser = fbUserOverride !== undefined ? fbUserOverride : firebaseUser;
       try {
+        // Check server storage mode first so PostgreSQL deployments never wait on or require Google login.
+        const res = await api.authStatus();
+        if (typeof res?.initialized !== 'boolean') {
+          throw new Error('Invalid status response from server.');
+        }
+        const mode: 'postgres' | 'file' = res.storageMode === 'postgres' ? 'postgres' : 'file';
+        setStorageMode(mode);
+        setInitialized(res.initialized);
+        setClockMs(getSyncedNowMs());
+
+        if (mode === 'postgres') {
+          setNeedsFirebaseConnect(false);
+          setUser((prev) => (prev && prev.id !== '__setup__' ? prev : null));
+          return;
+        }
+
         if (activeFbUser) {
           const isInit = await syncFromFirestore(activeFbUser);
           if (!isInit) {
@@ -110,13 +127,6 @@ export default function App() {
           }
           return;
         }
-
-        const res = await api.authStatus();
-        if (typeof res?.initialized !== 'boolean') {
-          throw new Error('Invalid status response from server.');
-        }
-        setInitialized(res.initialized);
-        setClockMs(getSyncedNowMs());
 
         if (res.initialized) {
           setNeedsFirebaseConnect(false);
@@ -218,6 +228,7 @@ export default function App() {
         connectionError={statusError}
         notice={loginNotice}
         needsFirebaseConnect={needsFirebaseConnect}
+        showOptionalFirebaseImport={storageMode === 'postgres' && !initialized}
         firebaseBusy={firebaseBusy}
         onConnectFirebase={async () => {
           try {
@@ -295,6 +306,7 @@ export default function App() {
         <UsersView
           currentUser={user}
           isSetupMode={isSetupMode}
+          serverBacked={storageMode === 'postgres'}
           firebaseConnected={firebaseConnected}
           firebaseBusy={firebaseBusy}
           onConnectFirebase={handleConnectFirebase}

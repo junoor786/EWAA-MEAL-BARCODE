@@ -8,7 +8,10 @@ import {
   getGmt3DateKey,
   getGuestAllowedShifts,
   getSpecialCategoryCode,
+  getSpecialCategoryLabel,
   HOTEL_LIST,
+  RAMADAN_SHIFTS,
+  REGULAR_SHIFTS,
 } from '../lib/hotel';
 import { useI18n } from '../lib/i18n';
 import {
@@ -64,7 +67,7 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
   const [paxCount, setPaxCount] = useState(2);
   const [validFrom, setValidFrom] = useState(today);
   const [validUntil, setValidUntil] = useState(today);
-  const [allowedShifts, setAllowedShifts] = useState<ShiftId[]>([...ALL_SHIFTS]);
+  const [allowedShifts, setAllowedShifts] = useState<ShiftId[]>([...REGULAR_SHIFTS]);
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -99,7 +102,7 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
     (b.guestBarcodes ?? [{ guestNumber: 1, serial: b.barcodeSerial }]).map((g) => ({
       id: `${b.id}-g${g.guestNumber}`,
       hotelId: b.hotelId,
-      categoryLabel: specialCategoryLabel(b.category, false),
+      categoryLabel: getSpecialCategoryLabel(b.category),
       guestNumber: g.guestNumber,
       totalGuests: b.paxCount,
       nationality: b.nationality,
@@ -193,6 +196,7 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
             setCustomNationality('');
             setValidFrom(today);
             setValidUntil(today);
+            setAllowedShifts([...REGULAR_SHIFTS]);
             setFormHotel(hotelFilter !== 'ALL' ? hotelFilter : allowedHotels[0]);
             setModalOpen(true);
           }}
@@ -548,20 +552,41 @@ export function SpecialBarcodesView({ user, initialHotelId, clockMs }: SpecialBa
                 </div>
 
 
-                <div className="sm:col-span-2">
-                  <span className="block text-xs font-medium text-[#334155] mb-1.5">{t('mealEligibleShifts')}</span>
-                  <div className="grid grid-cols-3 gap-2">
+                <div className="sm:col-span-2 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#334155]">{t('mealEligibleShifts')}</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setAllowedShifts([...REGULAR_SHIFTS])}
+                        className="rounded-md border border-[#E8CFD2] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#57534E] hover:border-[#9F1239] hover:text-[#9F1239] transition-colors"
+                      >
+                        {t('regularMealsPreset')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAllowedShifts([...RAMADAN_SHIFTS])}
+                        className="rounded-md border border-[#F59E0B] bg-[#FFFBEB] px-2.5 py-1 text-[11px] font-semibold text-[#92400E] hover:bg-[#FEF3C7] transition-colors"
+                      >
+                        {t('ramadanMealsPreset')}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                     {ALL_SHIFTS.map((shift) => {
                       const active = allowedShifts.includes(shift);
+                      const isRamadan = shift === ShiftId.IFTAR || shift === ShiftId.SUHOOR;
                       return (
                         <button
                           key={shift}
                           type="button"
                           onClick={() => toggleShift(shift)}
-                          className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                          className={`rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors ${
                             active
-                              ? 'border-[#9F1239] bg-[#FFF1F2] text-[#9F1239]'
-                              : 'border-[#E8CFD2] bg-white text-[#57534E]'
+                              ? isRamadan
+                                ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
+                                : 'border-[#9F1239] bg-[#FFF1F2] text-[#9F1239]'
+                              : 'border-[#E8CFD2] bg-white text-[#57534E] hover:bg-[#FAF7F7]'
                           }`}
                         >
                           {shiftLabel(shift)}

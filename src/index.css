@@ -47,6 +47,142 @@
   }
 }
 
+/* Crystal glassmorphism meal cards & subtle ambient motion */
+@keyframes crystalSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.65;
+  }
+  55% {
+    transform: translateX(180%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(180%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes mealEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mealFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes mealSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mealTwinkle {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes crystalGlowPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.06);
+  }
+}
+
+.crystal-meal-card {
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(16px) saturate(155%);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  animation: mealEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.crystal-meal-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0.08) 38%,
+    rgba(255, 255, 255, 0) 62%,
+    rgba(255, 255, 255, 0.14) 100%
+  );
+  border-radius: inherit;
+}
+
+.crystal-meal-card::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: 0;
+  width: 48%;
+  height: 140%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translateX(-140%) skewX(-22deg);
+  opacity: 0;
+}
+
+.crystal-meal-card:hover::after {
+  animation: crystalSweep 1.15s ease-out;
+}
+
+.crystal-meal-card-live::after {
+  animation: crystalSweep 5.2s ease-in-out infinite;
+}
+
+.crystal-orb {
+  animation: crystalGlowPulse 4.5s ease-in-out infinite;
+}
+
+.meal-anim-float {
+  animation: mealFloat 3.4s ease-in-out infinite;
+}
+
+.meal-anim-spin {
+  animation: mealSpinSlow 14s linear infinite;
+}
+
+.meal-anim-twinkle {
+  animation: mealTwinkle 2.8s ease-in-out infinite;
+}
+
 /* Exact 75mm x 50mm barcode sticker geometry */
 .label-75x50 {
   width: 75mm;

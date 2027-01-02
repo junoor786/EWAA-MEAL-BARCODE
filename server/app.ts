@@ -6,7 +6,7 @@ import {
   PrintableStickerData,
 } from '../src/lib/printJob';
 import {
-  ALL_SHIFTS,
+  REGULAR_SHIFTS,
   AUDIT_RETENTION_DAYS,
   addDaysToDateKey,
   canAccessHotel,
@@ -55,10 +55,14 @@ import {
   authenticateUser,
   bootstrapAdminAccount,
   createSession,
+  ensureStoreReady,
+  flushStoreIfDirty,
   getServerClockPayload,
   getSessionUser,
+  getStorageMode,
   hashPassword,
   isAdminInitialized,
+  isStoreDirty,
   listAllowedPublicUsers,
   loadDb,
   replaceSyncedUsers,
@@ -92,9 +96,9 @@ function sanitizeText(v: unknown, maxLen: number): string {
 }
 
 function parseShifts(input: unknown): ShiftId[] {
-  if (!Array.isArray(input)) return [...ALL_SHIFTS];
+  if (!Array.isArray(input)) return [...REGULAR_SHIFTS];
   const valid = input.filter((s): s is ShiftId => typeof s === 'string' && VALID_SHIFTS.has(s));
-  return valid.length > 0 ? Array.from(new Set(valid)) : [...ALL_SHIFTS];
+  return valid.length > 0 ? Array.from(new Set(valid)) : [...REGULAR_SHIFTS];
 }
 
 function parseGuestMeals(input: unknown, fallbackShifts: ShiftId[]): ShiftId[][] | undefined {
@@ -160,11 +164,71 @@ export function createApp(): express.Express {
 
   loadDb();
 
+  // Ensure persistent PostgreSQL state is loaded before every /api route and
+  // atomically flushed before serverless responses leave the container.
+  app.use('/api', async (_req, res, next) => {
+    try {
+      await ensureStoreReady();
+    } catch (err) {
+      console.error('Failed to load PostgreSQL state:', err);
+      res.status(503).json({
+        error: 'Database is temporarily unavailable. Please verify DATABASE_URL and try again.',
+      });
+      return;
+    }
+
+    let flushing = false;
+    const origJson = res.json.bind(res);
+    const origSend = res.send.bind(res);
+
+    res.json = ((body?: unknown) => {
+      if (!flushing && isStoreDirty()) {
+        flushing = true;
+        void flushStoreIfDirty()
+          .then(() => {
+            origJson(body);
+          })
+          .catch((err) => {
+            console.error('Failed to commit PostgreSQL changes:', err);
+            if (!res.headersSent) {
+              res.statusCode = 500;
+              origJson({ error: 'Database write failed. Please try again.' });
+            }
+          });
+        return res;
+      }
+      return origJson(body);
+    }) as typeof res.json;
+
+    res.send = ((body?: unknown) => {
+      if (!flushing && isStoreDirty()) {
+        flushing = true;
+        void flushStoreIfDirty()
+          .then(() => {
+            origSend(body);
+          })
+          .catch((err) => {
+            console.error('Failed to commit PostgreSQL changes:', err);
+            if (!res.headersSent) {
+              res.statusCode = 500;
+              res.setHeader('Content-Type', 'application/json; charset=utf-8');
+              origSend(JSON.stringify({ error: 'Database write failed. Please try again.' }));
+            }
+          });
+        return res;
+      }
+      return origSend(body);
+    }) as typeof res.send;
+
+    next();
+  });
+
   // ---------- Auth Routes ----------
 
   app.get('/api/auth/status', (_req, res) => {
     res.json({
       initialized: isAdminInitialized(),
+      storageMode: getStorageMode(),
       clock: getServerClockPayload(),
     });
   });
@@ -354,6 +418,8 @@ export function createApp(): express.Express {
         [ShiftId.BREAKFAST]: { approved: 0, pax: 0 },
         [ShiftId.LUNCH]: { approved: 0, pax: 0 },
         [ShiftId.DINNER]: { approved: 0, pax: 0 },
+        [ShiftId.IFTAR]: { approved: 0, pax: 0 },
+        [ShiftId.SUHOOR]: { approved: 0, pax: 0 },
       };
 
       for (const s of approvedScans) {
@@ -1434,12 +1500,11 @@ export function createApp(): express.Express {
       });
     }
 
-    const lang: 'en' | 'ar' = req.body?.lang === 'ar' ? 'ar' : 'en';
+    // Printed barcode stickers always stay in English (LTR) regardless of UI language
+    const lang: 'en' | 'ar' = 'en';
     const title =
       sanitizeText(req.body?.title, 100) ||
-      (lang === 'ar'
-        ? `ملصقات باركود (${validated.length} × 75×50 مم)`
-        : `Barcode Labels (${validated.length} x 75x50mm)`);
+      `Barcode Labels (${validated.length} x 75x50mm)`;
     const nowMs = Date.now();
     prunePrintJobs(nowMs);
 

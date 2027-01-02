@@ -175,6 +175,8 @@ var ShiftId = /* @__PURE__ */ ((ShiftId2) => {
   ShiftId2["BREAKFAST"] = "BREAKFAST";
   ShiftId2["LUNCH"] = "LUNCH";
   ShiftId2["DINNER"] = "DINNER";
+  ShiftId2["IFTAR"] = "IFTAR";
+  ShiftId2["SUHOOR"] = "SUHOOR";
   return ShiftId2;
 })(ShiftId || {});
 var SpecialCategory = /* @__PURE__ */ ((SpecialCategory2) => {
@@ -209,9 +211,31 @@ var SHIFTS = [
     startHour: 19,
     endHour: 24,
     displayRange: "19:00 \u2013 00:00"
+  },
+  {
+    id: "IFTAR" /* IFTAR */,
+    label: "Iftar",
+    startHour: 17,
+    endHour: 19,
+    displayRange: "17:00 \u2013 19:00"
+  },
+  {
+    id: "SUHOOR" /* SUHOOR */,
+    label: "Suhoor",
+    startHour: 1,
+    endHour: 5,
+    displayRange: "01:00 \u2013 05:00"
   }
 ];
-var ALL_SHIFTS = ["BREAKFAST" /* BREAKFAST */, "LUNCH" /* LUNCH */, "DINNER" /* DINNER */];
+var REGULAR_SHIFTS = ["BREAKFAST" /* BREAKFAST */, "LUNCH" /* LUNCH */, "DINNER" /* DINNER */];
+var RAMADAN_SHIFTS = ["IFTAR" /* IFTAR */, "SUHOOR" /* SUHOOR */];
+var ALL_SHIFTS = [
+  "BREAKFAST" /* BREAKFAST */,
+  "LUNCH" /* LUNCH */,
+  "DINNER" /* DINNER */,
+  "IFTAR" /* IFTAR */,
+  "SUHOOR" /* SUHOOR */
+];
 var HOTEL_CONFIGS = {
   ["ROYAL_MAJESTIC" /* ROYAL_MAJESTIC */]: {
     id: "ROYAL_MAJESTIC" /* ROYAL_MAJESTIC */,
@@ -318,10 +342,10 @@ function getDateAllowedShifts(baseShifts, startDate, endDate, targetDate) {
     return ordered;
   }
   if (targetDate === startDate) {
-    return ordered.filter((s) => s === "DINNER" /* DINNER */);
+    return ordered.filter((s) => s === "DINNER" /* DINNER */ || s === "IFTAR" /* IFTAR */);
   }
   if (targetDate === endDate) {
-    return ordered.filter((s) => s === "BREAKFAST" /* BREAKFAST */ || s === "LUNCH" /* LUNCH */);
+    return ordered.filter((s) => s === "BREAKFAST" /* BREAKFAST */ || s === "LUNCH" /* LUNCH */ || s === "SUHOOR" /* SUHOOR */);
   }
   return ordered;
 }
@@ -361,7 +385,7 @@ function getGuestAllowedShifts(entry, fallbackShifts) {
   if (entry.allowedShifts && entry.allowedShifts.length > 0) {
     return entry.allowedShifts;
   }
-  return fallbackShifts.length > 0 ? fallbackShifts : [...ALL_SHIFTS];
+  return fallbackShifts.length > 0 ? fallbackShifts : [...REGULAR_SHIFTS];
 }
 function getUniqueShiftUnion(entries, fallbackShifts = ALL_SHIFTS) {
   const set = /* @__PURE__ */ new Set();
@@ -399,7 +423,7 @@ function formatHybridMealSummary(entries, fallbackShifts = ALL_SHIFTS) {
 }
 function generateRoomGuestBarcodes(params) {
   const count = Math.min(Math.max(Math.trunc(params.paxCount), 1), MAX_GUESTS_PER_ROOM);
-  const fallback = params.defaultShifts && params.defaultShifts.length > 0 ? params.defaultShifts : [...ALL_SHIFTS];
+  const fallback = params.defaultShifts && params.defaultShifts.length > 0 ? params.defaultShifts : [...REGULAR_SHIFTS];
   const list = [];
   for (let guestNumber = 1; guestNumber <= count; guestNumber++) {
     const rawPerGuest = params.guestMeals?.[guestNumber - 1];
@@ -411,7 +435,7 @@ function generateRoomGuestBarcodes(params) {
         checkOutDate: params.checkOutDate,
         guestNumber
       }),
-      allowedShifts: allowedShifts.length > 0 ? allowedShifts : [...ALL_SHIFTS]
+      allowedShifts: allowedShifts.length > 0 ? allowedShifts : [...REGULAR_SHIFTS]
     });
   }
   return list;
@@ -563,7 +587,7 @@ function evaluateBarcodeScan(input) {
     }
     if (activeShift === "OFF_SHIFT") {
       return baseUnknown(
-        "Rejected: Restaurant is outside dining shift hours (Breakfast 06\u201310, Lunch 12\u201316, Dinner 19\u201300 GMT+3).",
+        "Rejected: Restaurant is outside dining shift hours (Breakfast 06\u201310, Lunch 12\u201316, Iftar 17\u201319, Dinner 19\u201300, Suhoor 01\u201305 GMT+3).",
         { ...baseRoomMeta, shift: "OFF_SHIFT" }
       );
     }
@@ -584,7 +608,7 @@ function evaluateBarcodeScan(input) {
       gmt3Date
     );
     if (!guestAllowedShifts.includes(activeShift)) {
-      const ruleHint = matchedRoom.checkInDate < matchedRoom.checkOutDate && gmt3Date === matchedRoom.checkInDate ? "check-in day starts at Dinner" : matchedRoom.checkInDate < matchedRoom.checkOutDate && gmt3Date === matchedRoom.checkOutDate ? "check-out day ends after Lunch" : `eligible: ${guestAllowedShifts.map((s) => getShiftLabel(s)).join(", ") || "none"}`;
+      const ruleHint = matchedRoom.checkInDate < matchedRoom.checkOutDate && gmt3Date === matchedRoom.checkInDate ? "check-in day starts at Iftar/Dinner" : matchedRoom.checkInDate < matchedRoom.checkOutDate && gmt3Date === matchedRoom.checkOutDate ? "check-out day ends after Lunch (Suhoor/Breakfast/Lunch only)" : `eligible: ${guestAllowedShifts.map((s) => getShiftLabel(s)).join(", ") || "none"}`;
       return baseUnknown(
         `Rejected: Room ${matchedRoom.roomNumber} Guest ${matchedGuestNumber ?? 1} is not eligible for ${getShiftLabel(
           activeShift
@@ -667,7 +691,7 @@ function evaluateBarcodeScan(input) {
     }
     if (activeShift === "OFF_SHIFT") {
       return baseUnknown(
-        "Rejected: Restaurant is outside dining shift hours (Breakfast 06\u201310, Lunch 12\u201316, Dinner 19\u201300 GMT+3).",
+        "Rejected: Restaurant is outside dining shift hours (Breakfast 06\u201310, Lunch 12\u201316, Iftar 17\u201319, Dinner 19\u201300, Suhoor 01\u201305 GMT+3).",
         { ...baseSpecialMeta, shift: "OFF_SHIFT" }
       );
     }
@@ -688,7 +712,7 @@ function evaluateBarcodeScan(input) {
       gmt3Date
     );
     if (!specialAllowedShifts.includes(activeShift)) {
-      const ruleHint = matchedSpecial.validFrom < matchedSpecial.validUntil && gmt3Date === matchedSpecial.validFrom ? "start date begins at Dinner" : matchedSpecial.validFrom < matchedSpecial.validUntil && gmt3Date === matchedSpecial.validUntil ? "end date ends after Lunch" : `eligible: ${specialAllowedShifts.map((s) => getShiftLabel(s)).join(", ") || "none"}`;
+      const ruleHint = matchedSpecial.validFrom < matchedSpecial.validUntil && gmt3Date === matchedSpecial.validFrom ? "start date begins at Iftar/Dinner" : matchedSpecial.validFrom < matchedSpecial.validUntil && gmt3Date === matchedSpecial.validUntil ? "end date ends after Lunch (Suhoor/Breakfast/Lunch only)" : `eligible: ${specialAllowedShifts.map((s) => getShiftLabel(s)).join(", ") || "none"}`;
       return baseUnknown(
         `Rejected: ${catLabel} pass is not valid for ${getShiftLabel(activeShift)} shift (${ruleHint}).`,
         baseSpecialMeta
@@ -824,6 +848,8 @@ function computeEligibleGuestsReport(params) {
   let breakfastGuests = 0;
   let lunchGuests = 0;
   let dinnerGuests = 0;
+  let iftarGuests = 0;
+  let suhoorGuests = 0;
   if (sourceFilter === "ALL" || sourceFilter === "ROOM") {
     const activeRooms = rooms.filter((r) => {
       if (r.status !== "CHECKED_IN" /* CHECKED_IN */) return false;
@@ -852,6 +878,8 @@ function computeEligibleGuestsReport(params) {
           if (item.effectiveShifts.includes("BREAKFAST" /* BREAKFAST */)) breakfastGuests += 1;
           if (item.effectiveShifts.includes("LUNCH" /* LUNCH */)) lunchGuests += 1;
           if (item.effectiveShifts.includes("DINNER" /* DINNER */)) dinnerGuests += 1;
+          if (item.effectiveShifts.includes("IFTAR" /* IFTAR */)) iftarGuests += 1;
+          if (item.effectiveShifts.includes("SUHOOR" /* SUHOOR */)) suhoorGuests += 1;
         }
         const effectiveEntries = matchingScoped.map((x) => ({
           ...x.entry,
@@ -885,6 +913,8 @@ function computeEligibleGuestsReport(params) {
         if (effectiveShifts.includes("BREAKFAST" /* BREAKFAST */)) breakfastGuests += r.paxCount;
         if (effectiveShifts.includes("LUNCH" /* LUNCH */)) lunchGuests += r.paxCount;
         if (effectiveShifts.includes("DINNER" /* DINNER */)) dinnerGuests += r.paxCount;
+        if (effectiveShifts.includes("IFTAR" /* IFTAR */)) iftarGuests += r.paxCount;
+        if (effectiveShifts.includes("SUHOOR" /* SUHOOR */)) suhoorGuests += r.paxCount;
         rows.push({
           id: `elig-room-${r.id}`,
           hotelId: r.hotelId,
@@ -932,6 +962,8 @@ function computeEligibleGuestsReport(params) {
           if (item.effectiveShifts.includes("BREAKFAST" /* BREAKFAST */)) breakfastGuests += 1;
           if (item.effectiveShifts.includes("LUNCH" /* LUNCH */)) lunchGuests += 1;
           if (item.effectiveShifts.includes("DINNER" /* DINNER */)) dinnerGuests += 1;
+          if (item.effectiveShifts.includes("IFTAR" /* IFTAR */)) iftarGuests += 1;
+          if (item.effectiveShifts.includes("SUHOOR" /* SUHOOR */)) suhoorGuests += 1;
         }
         const effectiveEntries = matchingScoped.map((x) => ({
           ...x.entry,
@@ -965,6 +997,8 @@ function computeEligibleGuestsReport(params) {
         if (effectiveShifts.includes("BREAKFAST" /* BREAKFAST */)) breakfastGuests += sp.paxCount;
         if (effectiveShifts.includes("LUNCH" /* LUNCH */)) lunchGuests += sp.paxCount;
         if (effectiveShifts.includes("DINNER" /* DINNER */)) dinnerGuests += sp.paxCount;
+        if (effectiveShifts.includes("IFTAR" /* IFTAR */)) iftarGuests += sp.paxCount;
+        if (effectiveShifts.includes("SUHOOR" /* SUHOOR */)) suhoorGuests += sp.paxCount;
         rows.push({
           id: `elig-sp-${sp.id}`,
           hotelId: sp.hotelId,
@@ -998,7 +1032,9 @@ function computeEligibleGuestsReport(params) {
     arabicGuests: rows.filter((r) => r.buffetType === "Arabic" /* ARABIC */).reduce((s, r) => s + r.paxCount, 0),
     breakfastGuests,
     lunchGuests,
-    dinnerGuests
+    dinnerGuests,
+    iftarGuests,
+    suhoorGuests
   };
   return {
     reportDate,
@@ -1039,9 +1075,11 @@ function computeDailyGuestSummary(params) {
     const bf = shifts.find((s) => s.shift === "BREAKFAST" /* BREAKFAST */);
     const ln = shifts.find((s) => s.shift === "LUNCH" /* LUNCH */);
     const dn = shifts.find((s) => s.shift === "DINNER" /* DINNER */);
+    const ift = shifts.find((s) => s.shift === "IFTAR" /* IFTAR */);
+    const suh = shifts.find((s) => s.shift === "SUHOOR" /* SUHOOR */);
     const dayScans = scans.filter((s) => s.gmt3Date === date);
-    const totalMealSlotsEligible = bf.eligibleGuests + ln.eligibleGuests + dn.eligibleGuests;
-    const totalServed = bf.servedGuests + ln.servedGuests + dn.servedGuests;
+    const totalMealSlotsEligible = bf.eligibleGuests + ln.eligibleGuests + dn.eligibleGuests + ift.eligibleGuests + suh.eligibleGuests;
+    const totalServed = bf.servedGuests + ln.servedGuests + dn.servedGuests + ift.servedGuests + suh.servedGuests;
     return {
       date,
       displayDate: formatGmt3DisplayDate(date),
@@ -1058,6 +1096,10 @@ function computeDailyGuestSummary(params) {
       lunchServed: ln.servedGuests,
       dinnerEligible: dn.eligibleGuests,
       dinnerServed: dn.servedGuests,
+      iftarEligible: ift.eligibleGuests,
+      iftarServed: ift.servedGuests,
+      suhoorEligible: suh.eligibleGuests,
+      suhoorServed: suh.servedGuests,
       totalMealSlotsEligible,
       totalServed,
       totalRemaining: Math.max(totalMealSlotsEligible - totalServed, 0),
@@ -1078,6 +1120,10 @@ function computeDailyGuestSummary(params) {
     sumLunchServed: days.reduce((s, d) => s + d.lunchServed, 0),
     sumDinnerEligible: days.reduce((s, d) => s + d.dinnerEligible, 0),
     sumDinnerServed: days.reduce((s, d) => s + d.dinnerServed, 0),
+    sumIftarEligible: days.reduce((s, d) => s + d.iftarEligible, 0),
+    sumIftarServed: days.reduce((s, d) => s + d.iftarServed, 0),
+    sumSuhoorEligible: days.reduce((s, d) => s + d.suhoorEligible, 0),
+    sumSuhoorServed: days.reduce((s, d) => s + d.suhoorServed, 0),
     sumMealSlotsEligible: days.reduce((s, d) => s + d.totalMealSlotsEligible, 0),
     sumServed: days.reduce((s, d) => s + d.totalServed, 0),
     sumRemaining: days.reduce((s, d) => s + d.totalRemaining, 0),
@@ -1098,35 +1144,11 @@ function buildBarcodeSvgMarkup(value, height = 46) {
     encoded.text
   )}" viewBox="0 0 ${encoded.totalModules} ${height}" preserveAspectRatio="none" class="barcode-svg"><rect x="0" y="0" width="${encoded.totalModules}" height="${height}" fill="#FFFFFF" />${bars}</svg>`;
 }
-var STICKER_HOTEL_AR = {
-  ["ROYAL_MAJESTIC" /* ROYAL_MAJESTIC */]: "\u0641\u0646\u062F\u0642 \u0631\u0648\u064A\u0627\u0644 \u0645\u0627\u062C\u0633\u062A\u064A\u0643",
-  ["AL_MANARA" /* AL_MANARA */]: "\u0641\u0646\u062F\u0642 \u0627\u0644\u0645\u0646\u0627\u0631\u0629"
-};
-var STICKER_SHIFT_AR = {
-  ["BREAKFAST" /* BREAKFAST */]: "\u0627\u0644\u0625\u0641\u0637\u0627\u0631",
-  ["LUNCH" /* LUNCH */]: "\u0627\u0644\u063A\u062F\u0627\u0621",
-  ["DINNER" /* DINNER */]: "\u0627\u0644\u0639\u0634\u0627\u0621"
-};
-var STICKER_BUFFET_AR = {
-  ["Indonesian" /* INDONESIAN */]: "\u0625\u0646\u062F\u0648\u0646\u064A\u0633\u064A",
-  ["Arabic" /* ARABIC */]: "\u0639\u0631\u0628\u064A"
-};
 function buildPrintableStickersHtml(items, options = {}) {
-  const isAr = options.lang === "ar";
-  const title = options.title || (isAr ? `\u0645\u0644\u0635\u0642\u0627\u062A \u0628\u0627\u0631\u0643\u0648\u062F \u0625\u064A\u0648\u0627\u0621 (${items.length} \xD7 75\xD750 \u0645\u0645)` : `EWAA Barcode Labels (${items.length} x 75x50mm)`);
+  const title = options.title || `EWAA Barcode Labels (${items.length} x 75x50mm)`;
   const autoPrint = options.autoPrint !== false;
   const nonceAttr = options.nonce ? ` nonce="${escapeHtml(options.nonce)}"` : "";
-  const labels = isAr ? {
-    guest: "\u0636\u064A\u0641",
-    buffet: "\u0627\u0644\u0628\u0648\u0641\u064A\u0647",
-    nationality: "\u0627\u0644\u062C\u0646\u0633\u064A\u0629",
-    mealEligible: "\u0627\u0644\u0648\u062C\u0628\u0627\u062A \u0627\u0644\u0645\u0633\u062A\u062D\u0642\u0629",
-    checkIn: "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u062F\u062E\u0648\u0644",
-    pax: "\u0627\u0644\u0623\u0634\u062E\u0627\u0635",
-    toolbarSub: "\u0645\u0642\u0627\u0633 \u0627\u0644\u0645\u0644\u0635\u0642 75\xD750 \u0645\u0645 \xB7 \u0627\u062E\u062A\u0631 \u0627\u0644\u0637\u0627\u0628\u0639\u0629 \u0648\u0627\u062C\u0639\u0644 \u0627\u0644\u0645\u0642\u064A\u0627\u0633 100% \u0648\u0627\u0644\u0647\u0648\u0627\u0645\u0634 \u0628\u062F\u0648\u0646",
-    printBtn: items.length === 1 ? "\u0637\u0628\u0627\u0639\u0629 \u0645\u0644\u0635\u0642 \u0648\u0627\u062D\u062F" : `\u0637\u0628\u0627\u0639\u0629 ${items.length} \u0645\u0644\u0635\u0642\u0627\u062A`,
-    closeBtn: "\u0625\u063A\u0644\u0627\u0642"
-  } : {
+  const labels = {
     guest: "Guest",
     buffet: "Buffet",
     nationality: "Nationality",
@@ -1139,12 +1161,12 @@ function buildPrintableStickersHtml(items, options = {}) {
   };
   const stickersHtml = items.map((item) => {
     const hotel = getHotelConfig(item.hotelId);
-    const hotelDisplay = isAr ? STICKER_HOTEL_AR[item.hotelId] ?? hotel.name : hotel.name;
-    const mealEligible = item.allowedShifts.map((s) => isAr ? STICKER_SHIFT_AR[s] ?? getShiftLabel(s) : getShiftLabel(s)).join(" / ");
-    const buffetDisplay = isAr ? STICKER_BUFFET_AR[item.buffetType] ?? item.buffetType : item.buffetType;
+    const hotelDisplay = hotel.name;
+    const mealEligible = item.allowedShifts.map((s) => getShiftLabel(s)).join(" / ");
+    const buffetDisplay = item.buffetType;
     const checkInDisplay = formatDdMmYy(item.checkInDate);
     const svgMarkup = buildBarcodeSvgMarkup(item.barcodeSerial, 46);
-    return `<section class="sticker" dir="${isAr ? "rtl" : "ltr"}" aria-label="${escapeHtml(item.categoryLabel)} ${labels.guest} ${item.guestNumber}">
+    return `<section class="sticker" dir="ltr" aria-label="${escapeHtml(item.categoryLabel)} ${labels.guest} ${item.guestNumber}">
   <div class="top">
     <p class="hotel">${escapeHtml(hotelDisplay)}</p>
     <p class="sub">${escapeHtml(item.categoryLabel)} &middot; ${labels.guest} ${item.guestNumber}/${item.totalGuests}</p>
@@ -1182,7 +1204,7 @@ if (closeBtn) {
   });
 }`;
   return `<!doctype html>
-<html lang="${isAr ? "ar" : "en"}" dir="${isAr ? "rtl" : "ltr"}">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -1247,12 +1269,12 @@ if (closeBtn) {
     cursor: pointer;
   }
   .btn-primary {
-    border-color: #065F46;
-    background: #065F46;
+    border-color: #9F1239;
+    background: #9F1239;
     color: #FFFFFF;
   }
   .btn-primary:hover {
-    background: #047857;
+    background: #881337;
   }
   .btn:hover {
     opacity: 0.94;
@@ -1531,7 +1553,7 @@ function buildInitialSeed() {
         guestBarcodes: [],
         printRecordId: null,
         serialVersion: 0,
-        allowedShifts: [...ALL_SHIFTS],
+        allowedShifts: [...REGULAR_SHIFTS],
         notes: "",
         updatedAt: nowIso,
         updatedBy: "system"
@@ -1752,7 +1774,7 @@ function runAutoCheckoutExpired(db, nowMs = Date.now()) {
       room.guestBarcodes = [];
       room.printRecordId = null;
       room.serialVersion += 1;
-      room.allowedShifts = [...ALL_SHIFTS];
+      room.allowedShifts = [...REGULAR_SHIFTS];
       room.notes = "";
       room.updatedAt = nowIso;
       room.updatedBy = "system";
@@ -1932,9 +1954,9 @@ function sanitizeText(v, maxLen) {
   return v.trim().slice(0, maxLen);
 }
 function parseShifts(input) {
-  if (!Array.isArray(input)) return [...ALL_SHIFTS];
+  if (!Array.isArray(input)) return [...REGULAR_SHIFTS];
   const valid = input.filter((s) => typeof s === "string" && VALID_SHIFTS.has(s));
-  return valid.length > 0 ? Array.from(new Set(valid)) : [...ALL_SHIFTS];
+  return valid.length > 0 ? Array.from(new Set(valid)) : [...REGULAR_SHIFTS];
 }
 function parseGuestMeals(input, fallbackShifts) {
   if (!Array.isArray(input) || input.length === 0) return void 0;
@@ -2156,7 +2178,9 @@ function createApp() {
       const shiftBreakdown = {
         ["BREAKFAST" /* BREAKFAST */]: { approved: 0, pax: 0 },
         ["LUNCH" /* LUNCH */]: { approved: 0, pax: 0 },
-        ["DINNER" /* DINNER */]: { approved: 0, pax: 0 }
+        ["DINNER" /* DINNER */]: { approved: 0, pax: 0 },
+        ["IFTAR" /* IFTAR */]: { approved: 0, pax: 0 },
+        ["SUHOOR" /* SUHOOR */]: { approved: 0, pax: 0 }
       };
       for (const s of approvedScans) {
         if (s.shift !== "OFF_SHIFT" && shiftBreakdown[s.shift]) {
@@ -3079,8 +3103,8 @@ function createApp() {
         barcodeSerial
       });
     }
-    const lang = req.body?.lang === "ar" ? "ar" : "en";
-    const title = sanitizeText(req.body?.title, 100) || (lang === "ar" ? `\u0645\u0644\u0635\u0642\u0627\u062A \u0628\u0627\u0631\u0643\u0648\u062F (${validated.length} \xD7 75\xD750 \u0645\u0645)` : `Barcode Labels (${validated.length} x 75x50mm)`);
+    const lang = "en";
+    const title = sanitizeText(req.body?.title, 100) || `Barcode Labels (${validated.length} x 75x50mm)`;
     const nowMs = Date.now();
     prunePrintJobs(nowMs);
     const jobId = crypto4.randomBytes(24).toString("base64url");

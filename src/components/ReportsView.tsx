@@ -238,7 +238,7 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
               {shiftBreakdown.map((row) => {
                 const isLive = row.status === 'LIVE';
                 const cardTheme =
@@ -246,12 +246,20 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
                     ? 'bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7]/75 to-[#FDE68A]/45 border-[#F59E0B]'
                     : row.shift === 'LUNCH'
                     ? 'bg-gradient-to-br from-[#ECFDF5] via-[#D1FAE5]/75 to-[#A7F3D0]/45 border-[#10B981]'
-                    : 'bg-gradient-to-br from-[#EEF2FF] via-[#DBEAFE]/75 to-[#BFDBFE]/45 border-[#3B82F6]';
+                    : row.shift === 'IFTAR'
+                    ? 'bg-gradient-to-br from-[#FFF7ED] via-[#FFEDD5]/85 to-[#FED7AA]/55 border-[#F97316]'
+                    : row.shift === 'SUHOOR'
+                    ? 'bg-gradient-to-br from-[#EEF2FF] via-[#E0E7FF]/85 to-[#C7D2FE]/55 border-[#6366F1]'
+                    : 'bg-gradient-to-br from-[#EFF6FF] via-[#DBEAFE]/75 to-[#BFDBFE]/45 border-[#3B82F6]';
                 const titleColor =
                   row.shift === 'BREAKFAST'
                     ? 'text-[#78350F]'
                     : row.shift === 'LUNCH'
                     ? 'text-[#064E3B]'
+                    : row.shift === 'IFTAR'
+                    ? 'text-[#9A3412]'
+                    : row.shift === 'SUHOOR'
+                    ? 'text-[#312E81]'
                     : 'text-[#1E3A8A]';
                 return (
                   <div
@@ -601,6 +609,10 @@ export function ReportsView({ user, clockMs }: ReportsViewProps) {
                           ? 'bg-[#FFFBEB]/55 hover:bg-[#FEF3C7]/65'
                           : row.shift === 'LUNCH'
                           ? 'bg-[#ECFDF5]/55 hover:bg-[#D1FAE5]/65'
+                          : row.shift === 'IFTAR'
+                          ? 'bg-[#FFF7ED]/65 hover:bg-[#FFEDD5]/75'
+                          : row.shift === 'SUHOOR'
+                          ? 'bg-[#EEF2FF]/65 hover:bg-[#E0E7FF]/75'
                           : 'bg-[#EFF6FF]/55 hover:bg-[#DBEAFE]/65'
                       }`}
                     >

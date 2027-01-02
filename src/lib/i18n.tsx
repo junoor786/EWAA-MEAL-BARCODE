@@ -33,6 +33,8 @@ const SHIFT_NAMES: Record<ShiftId, { en: string; ar: string; shortEn: string; sh
   [ShiftId.BREAKFAST]: { en: 'Breakfast', ar: 'الإفطار', shortEn: 'B', shortAr: 'ف' },
   [ShiftId.LUNCH]: { en: 'Lunch', ar: 'الغداء', shortEn: 'L', shortAr: 'غ' },
   [ShiftId.DINNER]: { en: 'Dinner', ar: 'العشاء', shortEn: 'D', shortAr: 'ع' },
+  [ShiftId.IFTAR]: { en: 'Iftar', ar: 'إفطار رمضان', shortEn: 'I', shortAr: 'إ' },
+  [ShiftId.SUHOOR]: { en: 'Suhoor', ar: 'سحور رمضان', shortEn: 'S', shortAr: 'س' },
 };
 
 const BUFFET_NAMES: Record<BuffetType, { en: string; ar: string }> = {
@@ -87,41 +89,7 @@ const AUDIT_ACTION_NAMES: Record<AuditAction, { en: string; ar: string }> = {
   [AuditAction.USER_EDIT]: { en: 'Edit User', ar: 'تعديل مستخدم' },
   [AuditAction.USER_DELETE]: { en: 'Delete User', ar: 'حذف مستخدم' },
 };
-
-const NATIONALITY_AR: Record<string, string> = {
-  Indonesian: 'إندونيسي',
-  Indonesia: 'إندونيسيا',
-  Saudi: 'سعودي',
-  'Saudi Arabian': 'سعودي',
-  Malaysian: 'ماليزي',
-  Egyptian: 'مصري',
-  Turkish: 'تركي',
-  Pakistani: 'باكستاني',
-  Indian: 'هندي',
-  Bangladeshi: 'بنغلاديشي',
-  Jordanian: 'أردني',
-  Kuwaiti: 'كويتي',
-  Emirati: 'إماراتي',
-  Bahraini: 'بحريني',
-  Qatari: 'قطري',
-  Omani: 'عماني',
-  Moroccan: 'مغربي',
-  Algerian: 'جزائري',
-  Tunisian: 'تونسي',
-  Yemeni: 'يمني',
-  Sudanese: 'سوداني',
-  Syrian: 'سوري',
-  Iraqi: 'عراقي',
-  Nigerian: 'نيجيري',
-  British: 'بريطاني',
-  American: 'أمريكي',
-  French: 'فرنسي',
-  German: 'ألماني',
-  Singaporean: 'سنغافوري',
-  Bruneian: 'بروناي',
-  Other: 'أخرى',
-  Guest: 'ضيف',
-};
+// Nationalities intentionally stay in English regardless of UI language
 
 const MESSAGES = {
   en: {
@@ -456,7 +424,9 @@ const MESSAGES = {
     occupancyRate: 'Occupancy',
     roomStatusOverview: 'Room Fill Status',
     outToday: 'Out today',
-    mealRuleNote: 'Meal rule: Check-in day starts at Dinner · Middle days full assigned meals · Check-out day ends after Lunch · Auto-release at 15:00 GMT+3.',
+    mealRuleNote: 'Meal rule: Check-in day starts at Iftar/Dinner · Middle days full assigned meals · Check-out day ends after Lunch (Suhoor/Breakfast/Lunch) · Auto-release at 15:00 GMT+3.',
+    regularMealsPreset: 'Regular (B / L / D)',
+    ramadanMealsPreset: 'Ramadan (Iftar / Suhoor)',
     autoCheckoutNote: 'Stays ending today are automatically removed and rooms released after 15:00 GMT+3.',
     viewTableBtn: 'List',
     saveBtnShort: 'Save Pass',
@@ -505,6 +475,9 @@ const MESSAGES = {
     allHotels: 'All Hotels',
     autoShift: 'Auto ({shift})',
     offShift: 'Off-Shift',
+    manualShiftHint: 'Select any shift manually to scan regardless of current clock time.',
+    manualShiftActive: 'Manual shift active: {shift} ({range})',
+    backToAuto: 'Use Auto',
     scanInputLabel: 'Scan Barcode (roomnumber-guestnumber-ddmmyy · Special: 999 / 998 / 997)',
     checking: 'Checking...',
     verdictApproved: 'APPROVED',
@@ -553,17 +526,19 @@ const MESSAGES = {
     noScanEntriesFilter: 'No scan entries recorded for these filters yet. Eligible guests are still projected above for advance planning.',
     // Eligible Guests extra
     eligiblePdfTitle: 'Eligible Guests PDF Report',
-    eligiblePdfDesc: 'Select a date and specific meal (All Meals, Breakfast, Lunch, or Dinner) to preview and download a formatted PDF.',
+    eligiblePdfDesc: 'Select a date and specific meal (All Meals, Breakfast, Lunch, Dinner, Iftar, or Suhoor) to preview and download a formatted PDF.',
     breakfastRange: 'Breakfast (06–10)',
     lunchRange: 'Lunch (12–16)',
     dinnerRange: 'Dinner (19–00)',
+    iftarRange: 'Iftar (17–20)',
+    suhoorRange: 'Suhoor (00–05)',
     reportDateLabel: 'Report Date (ddmmyy · GMT+3)',
     guestSourceLabel: 'Guest Source',
     specialPassesOption: 'Special Passes (999/998/997)',
     entriesCount: '{n} entries',
     roomsCountSmall: '{n} rooms',
     batchesCount: '{n} batches',
-    byMealBLD: 'By Meal (B / L / D)',
+    byMealBLD: 'By Meal (B/L/D · I/S)',
     eligiblePax: 'Eligible pax',
     eligibleListHeading: 'Eligible Guests List · {meal} ({d})',
     rowsCount: '{n} row(s)',
@@ -595,6 +570,8 @@ const MESSAGES = {
     breakfastSECol: 'Breakfast (S/E)',
     lunchSECol: 'Lunch (S/E)',
     dinnerSECol: 'Dinner (S/E)',
+    iftarSECol: 'Iftar (S/E)',
+    suhoorSECol: 'Suhoor (S/E)',
     todayTag: 'Today',
     guestListBtn: 'Guest List',
     totalDaysRow: 'TOTAL ({n} days)',
@@ -648,6 +625,7 @@ const MESSAGES = {
     firebaseUsersBanner: 'Connect Firebase to create, update, or delete accounts permanently.',
     errFirebaseRequired: 'Please connect Firebase first so changes are saved permanently.',
     errFirebaseUnauthorized: 'Please sign in with the authorized owner Google account.',
+    importFirebaseOptional: 'Import existing users from Firebase (one-time)',
     // DatePicker
     pickDateTitle: 'Select date from calendar (ddmmyy)',
   },
@@ -983,7 +961,9 @@ const MESSAGES = {
     occupancyRate: 'نسبة الإشغال',
     roomStatusOverview: 'حالة إشغال الغرف',
     outToday: 'مغادرة اليوم',
-    mealRuleNote: 'قاعدة الوجبات: يوم الدخول يبدأ بالعشاء · الأيام الوسطى جميع الوجبات المختارة · يوم الخروج ينتهي بعد الغداء · الإخلاء التلقائي 15:00 بتوقيت GMT+3.',
+    mealRuleNote: 'قاعدة الوجبات: يوم الدخول يبدأ بالإفطار/العشاء · الأيام الوسطى جميع الوجبات المختارة · يوم الخروج ينتهي بعد الغداء (السحور/الإفطار/الغداء) · الإخلاء التلقائي 15:00 بتوقيت GMT+3.',
+    regularMealsPreset: 'عادي (ف / غ / ع)',
+    ramadanMealsPreset: 'رمضان (إفطار / سحور)',
     autoCheckoutNote: 'تُحذف بيانات النزلاء المنتهية إقامتهم اليوم وتُفرّغ الغرف تلقائياً بعد الساعة 15:00 بتوقيت GMT+3.',
     viewTableBtn: 'جدول',
     saveBtnShort: 'حفظ التصريح',
@@ -1032,6 +1012,9 @@ const MESSAGES = {
     allHotels: 'جميع الفنادق',
     autoShift: 'تلقائي ({shift})',
     offShift: 'خارج الفترة',
+    manualShiftHint: 'يمكنك اختيار أي فترة يدوياً للمسح في أي وقت بغض النظر عن الساعة الحالية.',
+    manualShiftActive: 'الفترة اليدوية نشطة: {shift} ({range})',
+    backToAuto: 'الوضع التلقائي',
     scanInputLabel: 'امسح الباركود (الغرفة-النزيل-ddmmyy · الخاص: 999 / 998 / 997)',
     checking: 'جاري الفحص...',
     verdictApproved: 'معتمد',
@@ -1080,17 +1063,19 @@ const MESSAGES = {
     noScanEntriesFilter: 'لا توجد مسحات مسجلة لهذه الخيارات بعد. يظل النزلاء المؤهلون ظاهرين أعلاه للتخطيط.',
     // Eligible Guests extra
     eligiblePdfTitle: 'تقرير PDF للنزلاء المؤهلين',
-    eligiblePdfDesc: 'اختر التاريخ والوجبة (جميع الوجبات أو الإفطار أو الغداء أو العشاء) لمعاينة التقرير وتحميله بصيغة PDF.',
+    eligiblePdfDesc: 'اختر التاريخ والوجبة (جميع الوجبات، الإفطار، الغداء، العشاء، إفطار رمضان أو السحور) لمعاينة التقرير وتحميله بصيغة PDF.',
     breakfastRange: 'الإفطار (06–10)',
     lunchRange: 'الغداء (12–16)',
     dinnerRange: 'العشاء (19–00)',
+    iftarRange: 'إفطار رمضان (17–20)',
+    suhoorRange: 'السحور (00–05)',
     reportDateLabel: 'تاريخ التقرير (ddmmyy · GMT+3)',
     guestSourceLabel: 'مصدر النزلاء',
     specialPassesOption: 'التصاريح الخاصة (999/998/997)',
     entriesCount: '{n} سجل',
     roomsCountSmall: '{n} غرفة',
     batchesCount: '{n} دفعة',
-    byMealBLD: 'حسب الوجبة (ف / غ / ع)',
+    byMealBLD: 'حسب الوجبة (ف/غ/ع · إ/س)',
     eligiblePax: 'نزلاء مؤهلون',
     eligibleListHeading: 'قائمة النزلاء المؤهلين · {meal} ({d})',
     rowsCount: '{n} صف',
@@ -1122,6 +1107,8 @@ const MESSAGES = {
     breakfastSECol: 'الإفطار (م/م)',
     lunchSECol: 'الغداء (م/م)',
     dinnerSECol: 'العشاء (م/م)',
+    iftarSECol: 'إفطار رمضان (م/م)',
+    suhoorSECol: 'السحور (م/م)',
     todayTag: 'اليوم',
     guestListBtn: 'قائمة النزلاء',
     totalDaysRow: 'الإجمالي ({n} يوم)',
@@ -1175,6 +1162,7 @@ const MESSAGES = {
     firebaseUsersBanner: 'قم بربط Firebase لإنشاء الحسابات أو تعديلها أو حذفها بشكل دائم.',
     errFirebaseRequired: 'يرجى ربط Firebase أولاً لحفظ التغييرات بشكل دائم.',
     errFirebaseUnauthorized: 'يرجى تسجيل الدخول بحساب Google المالك المصرح له.',
+    importFirebaseOptional: 'استيراد الحسابات الحالية من Firebase (مرة واحدة)',
     // DatePicker
     pickDateTitle: 'اختر التاريخ من التقويم (ddmmyy)',
   },
@@ -1271,7 +1259,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       auditActionLabel: (action) => AUDIT_ACTION_NAMES[action]?.[lang] ?? action,
       nationalityLabel: (raw) => {
         if (!raw) return '—';
-        return isRtl ? NATIONALITY_AR[raw] ?? raw : raw;
+        return raw;
       },
       mealSummaryLabel: (barcodes, fallbackShifts) => {
         if (!barcodes || barcodes.length === 0) {
@@ -1281,9 +1269,13 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         for (const entry of barcodes) {
           const shifts =
             entry.allowedShifts && entry.allowedShifts.length > 0 ? entry.allowedShifts : fallbackShifts;
-          const ordered = [ShiftId.BREAKFAST, ShiftId.LUNCH, ShiftId.DINNER].filter((s) =>
-            shifts.includes(s)
-          );
+          const ordered = [
+            ShiftId.BREAKFAST,
+            ShiftId.LUNCH,
+            ShiftId.DINNER,
+            ShiftId.IFTAR,
+            ShiftId.SUHOOR,
+          ].filter((s) => shifts.includes(s));
           const key = (ordered.length > 0 ? ordered : shifts).join('|');
           const list = groups.get(key) ?? [];
           list.push(entry.guestNumber);

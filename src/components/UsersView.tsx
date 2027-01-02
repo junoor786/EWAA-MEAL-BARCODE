@@ -15,6 +15,7 @@ import { HotelId, UserPublic, UserRole } from '../lib/types';
 interface UsersViewProps {
   currentUser: UserPublic;
   isSetupMode?: boolean;
+  serverBacked?: boolean;
   firebaseConnected?: boolean;
   firebaseBusy?: boolean;
   onConnectFirebase?: () => Promise<void>;
@@ -25,6 +26,7 @@ interface UsersViewProps {
 export function UsersView({
   currentUser,
   isSetupMode = false,
+  serverBacked = false,
   firebaseConnected = false,
   firebaseBusy = false,
   onConnectFirebase,
@@ -56,7 +58,7 @@ export function UsersView({
     setLoading(true);
     setError('');
     try {
-      if (firebaseConnected && onSyncFromFirebase) {
+      if (!serverBacked && firebaseConnected && onSyncFromFirebase) {
         await onSyncFromFirebase();
       }
       const res = await api.getUsers();
@@ -97,7 +99,7 @@ export function UsersView({
   const handleCreateUser = async (e: FormEvent) => {
     e.preventDefault();
     setFormError('');
-    if (!firebaseConnected) {
+    if (!serverBacked && !firebaseConnected) {
       setFormError(t('errFirebaseRequired'));
       return;
     }
@@ -118,28 +120,41 @@ export function UsersView({
         : `user-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
       const createdAt = new Date().toISOString();
 
-      const fbRecord = await createFirestoreUser({
-        id: newId,
-        username: username.trim().toLowerCase(),
-        fullName: fullName.trim(),
-        password,
-        role: effectiveRole,
-        hotelIds: effectiveHotels,
-        isSystemProtected: isSetupMode,
-        createdAt,
-      });
-      createdFirestoreId = fbRecord.id;
+      let res;
+      if (serverBacked) {
+        res = await api.createUser({
+          id: newId,
+          username: username.trim().toLowerCase(),
+          fullName: fullName.trim(),
+          password,
+          createdAt,
+          role: effectiveRole,
+          hotelIds: effectiveHotels,
+        });
+      } else {
+        const fbRecord = await createFirestoreUser({
+          id: newId,
+          username: username.trim().toLowerCase(),
+          fullName: fullName.trim(),
+          password,
+          role: effectiveRole,
+          hotelIds: effectiveHotels,
+          isSystemProtected: isSetupMode,
+          createdAt,
+        });
+        createdFirestoreId = fbRecord.id;
 
-      const res = await api.createUser({
-        id: fbRecord.id,
-        username: fbRecord.username,
-        fullName: fbRecord.fullName,
-        password,
-        passwordSalt: fbRecord.passwordSalt,
-        createdAt: fbRecord.createdAt,
-        role: effectiveRole,
-        hotelIds: effectiveHotels,
-      });
+        res = await api.createUser({
+          id: fbRecord.id,
+          username: fbRecord.username,
+          fullName: fbRecord.fullName,
+          password,
+          passwordSalt: fbRecord.passwordSalt,
+          createdAt: fbRecord.createdAt,
+          role: effectiveRole,
+          hotelIds: effectiveHotels,
+        });
+      }
       if (res.firstUserCreated && onFirstUserCreated) {
         onFirstUserCreated();
         return;
@@ -166,7 +181,7 @@ export function UsersView({
   };
 
   const handleToggleActive = async (target: UserPublic) => {
-    if (!firebaseConnected) {
+    if (!serverBacked && !firebaseConnected) {
       setError(t('errFirebaseRequired'));
       return;
     }
@@ -174,7 +189,9 @@ export function UsersView({
     try {
       const nextActive = !target.isActive;
       const res = await api.updateUser(target.id, { isActive: nextActive });
-      await updateFirestoreUserActive(target.id, nextActive);
+      if (!serverBacked) {
+        await updateFirestoreUserActive(target.id, nextActive);
+      }
       setUsers((prev) => prev.map((u) => (u.id === target.id ? res.user : u)));
     } catch (err) {
       setError(formatFirestoreErrorForUser(err, t('noUsers')));
@@ -184,7 +201,7 @@ export function UsersView({
   const handleResetPassword = async (e: FormEvent) => {
     e.preventDefault();
     if (!resetTarget) return;
-    if (!firebaseConnected) {
+    if (!serverBacked && !firebaseConnected) {
       setError(t('errFirebaseRequired'));
       return;
     }
@@ -195,8 +212,12 @@ export function UsersView({
     setSaving(true);
     setError('');
     try {
-      const { salt } = await updateFirestoreUserPassword(resetTarget.id, newPassword);
-      await api.updateUser(resetTarget.id, { newPassword, passwordSalt: salt });
+      if (serverBacked) {
+        await api.updateUser(resetTarget.id, { newPassword });
+      } else {
+        const { salt } = await updateFirestoreUserPassword(resetTarget.id, newPassword);
+        await api.updateUser(resetTarget.id, { newPassword, passwordSalt: salt });
+      }
       setFeedback(t('msgPasswordUpdated', { user: resetTarget.username }));
       setResetTarget(null);
       setNewPassword('');
@@ -209,14 +230,16 @@ export function UsersView({
   };
 
   const handleDeleteUser = async (target: UserPublic) => {
-    if (!firebaseConnected) {
+    if (!serverBacked && !firebaseConnected) {
       setError(t('errFirebaseRequired'));
       return;
     }
     setError('');
     try {
       await api.deleteUser(target.id);
-      await deleteFirestoreUser(target.id);
+      if (!serverBacked) {
+        await deleteFirestoreUser(target.id);
+      }
       setUsers((prev) => prev.filter((u) => u.id !== target.id));
       setFeedback(t('msgUserDeleted', { user: target.username }));
       setTimeout(() => setFeedback(''), 3500);
@@ -250,7 +273,7 @@ export function UsersView({
         </button>
       </div>
 
-      {!firebaseConnected && (
+      {!serverBacked && !firebaseConnected && (
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-xs text-[#92400E]">
           <p className="font-medium">{t('firebaseUsersBanner')}</p>
           {onConnectFirebase && (

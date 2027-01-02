@@ -733,3 +733,148 @@ test('Arrival/departure meal rule (Dinner on check-in, Breakfast & Lunch on chec
   });
   assert.equal(checkoutDinner.result, ScanResultStatus.DENIED);
 });
+
+test('Ramadan Iftar & Suhoor shifts, arrival/departure rules, scanning, and report counts', () => {
+  // Active shift detection (GMT+3)
+  assert.equal(getActiveShift(Date.UTC(2026, 11, 27, 14, 30, 0)), ShiftId.IFTAR); // 17:30 GMT+3
+  assert.equal(getActiveShift(Date.UTC(2026, 11, 27, 21, 0, 0)), ShiftId.SUHOOR); // 00:00 GMT+3
+  assert.equal(getActiveShift(Date.UTC(2026, 11, 27, 23, 30, 0)), ShiftId.SUHOOR); // 02:30 GMT+3
+  assert.equal(getActiveShift(Date.UTC(2026, 11, 28, 1, 59, 0)), ShiftId.SUHOOR); // 04:59 GMT+3
+  assert.equal(getActiveShift(Date.UTC(2026, 11, 28, 2, 0, 0)), null); // 05:00 GMT+3
+
+  // Arrival/departure rule for Ramadan meals
+  const ramadanMeals = [ShiftId.IFTAR, ShiftId.SUHOOR];
+  assert.deepEqual(getDateAllowedShifts(ramadanMeals, '2026-12-27', '2026-12-30', '2026-12-27'), [
+    ShiftId.IFTAR,
+  ]);
+  assert.deepEqual(getDateAllowedShifts(ramadanMeals, '2026-12-27', '2026-12-30', '2026-12-28'), [
+    ShiftId.IFTAR,
+    ShiftId.SUHOOR,
+  ]);
+  assert.deepEqual(getDateAllowedShifts(ramadanMeals, '2026-12-27', '2026-12-30', '2026-12-30'), [
+    ShiftId.SUHOOR,
+  ]);
+
+  const ramadanRoom: RoomRecord = {
+    id: 'RM-501',
+    hotelId: HotelId.ROYAL_MAJESTIC,
+    roomNumber: 501,
+    floor: 5,
+    status: RoomStatus.CHECKED_IN,
+    nationality: 'Indonesian',
+    buffetType: BuffetType.INDONESIAN,
+    paxCount: 2,
+    checkInDate: '2026-12-27',
+    checkOutDate: '2026-12-30',
+    reservationCode: '',
+    barcodeSerial: '501-1-301226',
+    guestBarcodes: generateRoomGuestBarcodes({
+      roomNumber: 501,
+      checkOutDate: '2026-12-30',
+      paxCount: 2,
+      defaultShifts: ramadanMeals,
+    }),
+    printRecordId: null,
+    serialVersion: 1,
+    allowedShifts: ramadanMeals,
+    notes: '',
+    updatedAt: '',
+    updatedBy: 'admin',
+  };
+
+  const ramadanSpecial: SpecialBarcodeRecord = {
+    id: 'sp-ramadan-1',
+    hotelId: HotelId.ROYAL_MAJESTIC,
+    category: SpecialCategory.OUTSIDE_GUEST,
+    reservationCode: '',
+    nationality: 'Saudi Arabian',
+    buffetType: BuffetType.ARABIC,
+    paxCount: 1,
+    validFrom: '2026-12-28',
+    validUntil: '2026-12-28',
+    allowedShifts: ramadanMeals,
+    barcodeSerial: '999-1-281226',
+    guestBarcodes: generateSpecialGuestBarcodes({
+      category: SpecialCategory.OUTSIDE_GUEST,
+      validUntil: '2026-12-28',
+      paxCount: 1,
+      defaultShifts: ramadanMeals,
+    }),
+    printRecordId: null,
+    isActive: true,
+    notes: '',
+    createdAt: '',
+    createdBy: 'admin',
+  };
+
+  const scanner = {
+    role: UserRole.SCANNER,
+    hotelIds: [HotelId.ROYAL_MAJESTIC],
+    username: 'scan1',
+    fullName: 'Scanner',
+  };
+
+  // Room guest Iftar scan on arrival evening (17:30 GMT+3) -> APPROVED
+  const roomIftar = evaluateBarcodeScan({
+    barcodeSerial: '501-1-301226',
+    rooms: [ramadanRoom],
+    specialBarcodes: [ramadanSpecial],
+    existingScans: [],
+    scannerUser: scanner,
+    selectedShift: 'AUTO',
+    referenceUtcMs: Date.UTC(2026, 11, 27, 14, 30, 0), // 17:30 GMT+3
+  });
+  assert.equal(roomIftar.result, ScanResultStatus.APPROVED);
+  assert.equal(roomIftar.shift, ShiftId.IFTAR);
+
+  // Manual Iftar override at 19:30 GMT+3 (overlaps with Dinner) -> APPROVED
+  const manualIftarOverlap = evaluateBarcodeScan({
+    barcodeSerial: '501-1-301226',
+    rooms: [ramadanRoom],
+    specialBarcodes: [ramadanSpecial],
+    existingScans: [],
+    scannerUser: scanner,
+    selectedShift: ShiftId.IFTAR,
+    referenceUtcMs: Date.UTC(2026, 11, 27, 16, 30, 0), // 19:30 GMT+3
+  });
+  assert.equal(manualIftarOverlap.result, ScanResultStatus.APPROVED);
+  assert.equal(manualIftarOverlap.shift, ShiftId.IFTAR);
+
+  // Manual Suhoor override during midday off-shift (11:00 GMT+3) -> APPROVED
+  const manualSuhoorAnytime = evaluateBarcodeScan({
+    barcodeSerial: '999-1-281226',
+    rooms: [ramadanRoom],
+    specialBarcodes: [ramadanSpecial],
+    existingScans: [],
+    scannerUser: scanner,
+    selectedShift: ShiftId.SUHOOR,
+    referenceUtcMs: Date.UTC(2026, 11, 28, 8, 0, 0), // 11:00 GMT+3
+  });
+  assert.equal(manualSuhoorAnytime.result, ScanResultStatus.APPROVED);
+  assert.equal(manualSuhoorAnytime.shift, ShiftId.SUHOOR);
+
+  // Special barcode Suhoor scan (02:30 GMT+3) -> APPROVED
+  const specialSuhoor = evaluateBarcodeScan({
+    barcodeSerial: '999-1-281226',
+    rooms: [ramadanRoom],
+    specialBarcodes: [ramadanSpecial],
+    existingScans: [],
+    scannerUser: scanner,
+    selectedShift: 'AUTO',
+    referenceUtcMs: Date.UTC(2026, 11, 27, 23, 30, 0), // 2026-12-28 02:30 GMT+3
+  });
+  assert.equal(specialSuhoor.result, ScanResultStatus.APPROVED);
+  assert.equal(specialSuhoor.shift, ShiftId.SUHOOR);
+
+  // Eligible guests report on 2026-12-28 includes 2 room + 1 special = 3 for both Iftar and Suhoor
+  const elig = computeEligibleGuestsReport({
+    reportDate: '2026-12-28',
+    mealFilter: 'ALL',
+    rooms: [ramadanRoom],
+    specialBarcodes: [ramadanSpecial],
+  });
+  assert.equal(elig.summary.iftarGuests, 3);
+  assert.equal(elig.summary.suhoorGuests, 3);
+  assert.equal(elig.summary.breakfastGuests, 0);
+});
+

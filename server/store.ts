@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  ALL_SHIFTS,
+  REGULAR_SHIFTS,
   AUDIT_RETENTION_DAYS,
   getGmt3DateKey,
   getGmt3TimeString,
@@ -26,6 +26,12 @@ import {
   UserRole,
 } from '../src/lib/types';
 import { hashPassword, safeCompareStrings, verifyPassword } from './users';
+import {
+  fetchPostgresVersion,
+  isPostgresConfigured,
+  loadSnapshotFromPostgres,
+  writeSnapshotToPostgres,
+} from './postgres';
 
 export { hashPassword, safeCompareStrings, verifyPassword };
 
@@ -62,13 +68,30 @@ const DATA_DIR = IS_SERVERLESS
 const STORE_PATH = path.resolve(DATA_DIR, 'ewaa-store.json');
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
-const SESSION_SIGNING_KEY =
+const ENV_SESSION_SECRET =
   process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
     ? process.env.SESSION_SECRET
-    : crypto.randomBytes(32).toString('hex');
+    : '';
+let dynamicSessionSecret = ENV_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 const revokedTokenHashes = new Map<string, number>();
 const userRevokedBefore = new Map<string, number>();
+
+let loadedPgVersion: number | null = null;
+let dbDirty = false;
+let metaDirty = false;
+
+export function getStorageMode(): 'postgres' | 'file' {
+  return isPostgresConfigured() ? 'postgres' : 'file';
+}
+
+export function isStoreDirty(): boolean {
+  return dbDirty || metaDirty;
+}
+
+function getSessionSigningKey(): string {
+  return ENV_SESSION_SECRET || dynamicSessionSecret;
+}
 
 function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -81,7 +104,7 @@ function pruneRevocations(now = Date.now()): void {
 }
 
 function signSessionPayload(payloadB64: string): string {
-  return crypto.createHmac('sha256', SESSION_SIGNING_KEY).update(payloadB64).digest('base64url');
+  return crypto.createHmac('sha256', getSessionSigningKey()).update(payloadB64).digest('base64url');
 }
 
 export function listPublicUsers(): UserPublic[] {
@@ -171,7 +194,7 @@ function buildInitialSeed(): {
         guestBarcodes: [],
         printRecordId: null,
         serialVersion: 0,
-        allowedShifts: [...ALL_SHIFTS],
+        allowedShifts: [...REGULAR_SHIFTS],
         notes: '',
         updatedAt: nowIso,
         updatedBy: 'system',
@@ -200,8 +223,105 @@ function ensureDataDir(): void {
   }
 }
 
+function buildSeedDatabase(existingUsers: StoredUser[] = []): EwaaDatabase {
+  const seed = buildInitialSeed();
+  return {
+    version: 4,
+    users: existingUsers,
+    rooms: seed.rooms,
+    specialBarcodes: [],
+    printRecords: [],
+    auditLogs: [],
+    scans: [],
+    specialSeq: 1,
+  };
+}
+
+export async function ensureStoreReady(): Promise<void> {
+  if (!isPostgresConfigured()) {
+    loadDb();
+    return;
+  }
+
+  // Always check remote version so concurrent serverless instances stay in sync.
+  const remoteVersion = await fetchPostgresVersion();
+  if (cachedDb && remoteVersion !== null && loadedPgVersion === remoteVersion && !dbDirty && !metaDirty) {
+    return;
+  }
+
+  const snapshot = await loadSnapshotFromPostgres(() => buildSeedDatabase());
+  const prunedLogs = pruneAuditLogsByRetention(
+    snapshot.db.auditLogs,
+    Date.now(),
+    AUDIT_RETENTION_DAYS
+  );
+  const logPruned = prunedLogs.length !== snapshot.db.auditLogs.length;
+
+  cachedDb = {
+    ...snapshot.db,
+    auditLogs: prunedLogs,
+    users: snapshot.db.users.map((u) =>
+      u.isSystemProtected
+        ? { ...u, isSystemProtected: true, role: UserRole.SUPERADMIN, isActive: true }
+        : u
+    ),
+  };
+
+  if (!ENV_SESSION_SECRET && snapshot.meta.sessionSecret) {
+    dynamicSessionSecret = snapshot.meta.sessionSecret;
+  }
+
+  userRevokedBefore.clear();
+  for (const [userId, ts] of Object.entries(snapshot.meta.revokedUsers)) {
+    userRevokedBefore.set(userId, ts);
+  }
+
+  revokedTokenHashes.clear();
+  const now = Date.now();
+  for (const [tokenHash, exp] of Object.entries(snapshot.meta.revokedTokens)) {
+    if (exp > now) revokedTokenHashes.set(tokenHash, exp);
+  }
+
+  loadedPgVersion = snapshot.meta.version;
+  dbDirty = logPruned;
+  metaDirty = false;
+}
+
+export async function flushStoreIfDirty(): Promise<void> {
+  if (!isPostgresConfigured() || (!dbDirty && !metaDirty) || !cachedDb) {
+    return;
+  }
+  pruneRevocations();
+  const revokedUsersObj: Record<string, number> = {};
+  for (const [k, v] of userRevokedBefore.entries()) {
+    revokedUsersObj[k] = v;
+  }
+  const revokedTokensObj: Record<string, number> = {};
+  for (const [k, v] of revokedTokenHashes.entries()) {
+    revokedTokensObj[k] = v;
+  }
+
+  const nextVersion = await writeSnapshotToPostgres(cachedDb, {
+    sessionSecret: getSessionSigningKey(),
+    specialSeq: cachedDb.specialSeq,
+    revokedUsers: revokedUsersObj,
+    revokedTokens: revokedTokensObj,
+  });
+  loadedPgVersion = nextVersion;
+  dbDirty = false;
+  metaDirty = false;
+}
+
 export function loadDb(): EwaaDatabase {
   if (cachedDb) return cachedDb;
+
+  if (isPostgresConfigured()) {
+    // In Postgres mode, ensureStoreReady() hydrates cachedDb before any route runs.
+    // Return a temporary clean structure only if called at module boot before first request.
+    cachedDb = buildSeedDatabase();
+    return cachedDb;
+  }
+
   ensureDataDir();
 
   let existingUsers: StoredUser[] = [];
@@ -248,17 +368,7 @@ export function loadDb(): EwaaDatabase {
 
   // Upgrade to v4 clean slate (no room check-ins, passes, print records, scans, or audit logs)
   // while preserving ALL existing user accounts & salted password hashes!
-  const seed = buildInitialSeed();
-  cachedDb = {
-    version: 4,
-    users: existingUsers,
-    rooms: seed.rooms,
-    specialBarcodes: [],
-    printRecords: [],
-    auditLogs: [],
-    scans: [],
-    specialSeq: 1,
-  };
+  cachedDb = buildSeedDatabase(existingUsers);
 
   saveDb(cachedDb);
   return cachedDb;
@@ -266,6 +376,10 @@ export function loadDb(): EwaaDatabase {
 
 export function saveDb(db: EwaaDatabase): void {
   cachedDb = db;
+  if (isPostgresConfigured()) {
+    dbDirty = true;
+    return;
+  }
   try {
     ensureDataDir();
     const tmpPath = `${STORE_PATH}.${process.pid}.${Date.now()}.${Math.floor(Math.random() * 10000)}.tmp`;
@@ -405,10 +519,16 @@ export function revokeSession(token: string | undefined): void {
   if (!token) return;
   pruneRevocations();
   revokedTokenHashes.set(hashToken(token), Date.now() + SESSION_TTL_MS);
+  if (isPostgresConfigured()) {
+    metaDirty = true;
+  }
 }
 
 export function revokeUserSessions(userId: string): void {
   userRevokedBefore.set(userId, Date.now());
+  if (isPostgresConfigured()) {
+    metaDirty = true;
+  }
 }
 
 const SYSTEM_AUTO_ACTOR: Pick<StoredUser, 'username' | 'fullName' | 'role'> = {
@@ -450,7 +570,7 @@ export function runAutoCheckoutExpired(db: EwaaDatabase, nowMs: number = Date.no
       room.guestBarcodes = [];
       room.printRecordId = null;
       room.serialVersion += 1;
-      room.allowedShifts = [...ALL_SHIFTS];
+      room.allowedShifts = [...REGULAR_SHIFTS];
       room.notes = '';
       room.updatedAt = nowIso;
       room.updatedBy = 'system';

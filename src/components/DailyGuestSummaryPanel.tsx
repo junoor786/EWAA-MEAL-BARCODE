@@ -88,6 +88,10 @@ export function DailyGuestSummaryPanel({
       'Lunch Eligible',
       'Dinner Served',
       'Dinner Eligible',
+      'Iftar Served',
+      'Iftar Eligible',
+      'Suhoor Served',
+      'Suhoor Eligible',
       'Total Served',
       'Total Remaining',
       'Rejected Scans',
@@ -107,6 +111,10 @@ export function DailyGuestSummaryPanel({
       d.lunchEligible,
       d.dinnerServed,
       d.dinnerEligible,
+      d.iftarServed,
+      d.iftarEligible,
+      d.suhoorServed,
+      d.suhoorEligible,
       d.totalServed,
       d.totalRemaining,
       d.rejectedScans,
@@ -313,6 +321,8 @@ export function DailyGuestSummaryPanel({
                   <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('breakfastSECol')}</th>
                   <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('lunchSECol')}</th>
                   <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('dinnerSECol')}</th>
+                  <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('iftarSECol')}</th>
+                  <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('suhoorSECol')}</th>
                   <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('served')}</th>
                   <th className="py-2.5 px-3 font-semibold text-end whitespace-nowrap">{t('remaining')}</th>
                   <th className="py-2.5 px-4 font-semibold text-end whitespace-nowrap">{t('actions')}</th>
@@ -357,6 +367,12 @@ export function DailyGuestSummaryPanel({
                       <td className="py-2.5 px-3 text-end tabular-nums text-[#1E40AF] whitespace-nowrap" dir="ltr">
                         {d.dinnerServed} / {d.dinnerEligible}
                       </td>
+                      <td className="py-2.5 px-3 text-end tabular-nums text-[#9A3412] whitespace-nowrap" dir="ltr">
+                        {d.iftarServed} / {d.iftarEligible}
+                      </td>
+                      <td className="py-2.5 px-3 text-end tabular-nums text-[#3730A3] whitespace-nowrap" dir="ltr">
+                        {d.suhoorServed} / {d.suhoorEligible}
+                      </td>
                       <td className="py-2.5 px-3 text-end font-bold tabular-nums text-[#047857]">
                         {d.totalServed}
                       </td>
@@ -395,6 +411,12 @@ export function DailyGuestSummaryPanel({
                     </td>
                     <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap" dir="ltr">
                       {totals.sumDinnerServed} / {totals.sumDinnerEligible}
+                    </td>
+                    <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap text-[#9A3412]" dir="ltr">
+                      {totals.sumIftarServed} / {totals.sumIftarEligible}
+                    </td>
+                    <td className="py-2.5 px-3 text-end tabular-nums whitespace-nowrap text-[#3730A3]" dir="ltr">
+                      {totals.sumSuhoorServed} / {totals.sumSuhoorEligible}
                     </td>
                     <td className="py-2.5 px-3 text-end tabular-nums text-[#047857]">{totals.sumServed}</td>
                     <td className="py-2.5 px-3 text-end tabular-nums text-[#0369A1]">{totals.sumRemaining}</td>

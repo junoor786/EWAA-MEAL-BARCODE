@@ -115,7 +115,11 @@ export interface ReportSummaryPayload {
 
 export const api = {
   async authStatus() {
-    const res = await request<{ initialized: boolean; clock: ServerClockPayload }>('/api/auth/status');
+    const res = await request<{
+      initialized: boolean;
+      storageMode?: 'postgres' | 'file';
+      clock: ServerClockPayload;
+    }>('/api/auth/status');
     syncServerClock(res.clock.utcNowMs);
     return res;
   },

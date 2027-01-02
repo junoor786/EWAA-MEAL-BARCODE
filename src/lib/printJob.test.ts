@@ -56,33 +56,34 @@ test('buildPrintableStickersHtml builds exact 75mm x 50mm standalone auto-print 
   assert.ok(!html.includes('EWAA Dining Pass'));
 });
 
-test('buildPrintableStickersHtml supports Arabic RTL mode with LTR serials and dates', () => {
+test('buildPrintableStickersHtml always renders English LTR even when lang is ar and supports Iftar/Suhoor', () => {
   const html = buildPrintableStickersHtml(
     [
       {
-        id: 'ar-1',
+        id: 'en-ramadan-1',
         hotelId: HotelId.ROYAL_MAJESTIC,
-        categoryLabel: 'غرفة 804',
+        categoryLabel: 'Room 804',
         guestNumber: 1,
         totalGuests: 2,
-        nationality: 'إندونيسي',
+        nationality: 'Indonesian',
         buffetType: BuffetType.INDONESIAN,
         checkInDate: '2026-12-27',
-        allowedShifts: [ShiftId.BREAKFAST, ShiftId.DINNER],
+        allowedShifts: [ShiftId.IFTAR, ShiftId.SUHOOR],
         barcodeSerial: '804-1-301226',
       },
     ],
-    { nonce: 'arNonce', autoPrint: false, lang: 'ar' }
+    { nonce: 'enNonce', autoPrint: false, lang: 'ar' }
   );
 
-  assert.ok(html.includes('<html lang="ar" dir="rtl">'));
-  assert.ok(html.includes('فندق رويال ماجستيك'));
-  assert.ok(html.includes('إندونيسي'));
-  assert.ok(html.includes('الإفطار / العشاء'));
+  assert.ok(html.includes('<html lang="en" dir="ltr">'));
+  assert.ok(html.includes('Royal Majestic Hotel'));
+  assert.ok(html.includes('Indonesian'));
+  assert.ok(html.includes('Iftar / Suhoor'));
   assert.ok(html.includes('dir="ltr"'));
+  assert.ok(!html.includes('dir="rtl"'));
+  assert.ok(!html.includes('فندق رويال ماجستيك'));
   assert.ok(html.includes('804-1-301226'));
   assert.ok(html.includes('271226'));
-  assert.ok(html.includes('طباعة ملصق واحد'));
-  assert.ok(html.includes('إغلاق'));
+  assert.ok(html.includes('Print 1 Label'));
+  assert.ok(html.includes('Close'));
 });
-

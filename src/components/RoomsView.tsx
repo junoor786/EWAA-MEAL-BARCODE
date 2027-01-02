@@ -14,6 +14,8 @@ import {
   HOTEL_LIST,
   isHybridGuestMeals,
   MAX_GUESTS_PER_ROOM,
+  RAMADAN_SHIFTS,
+  REGULAR_SHIFTS,
   ROOMS_PER_FLOOR_ROW,
 } from '../lib/hotel';
 import { useI18n } from '../lib/i18n';
@@ -94,10 +96,10 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
   const [paxCount, setPaxCount] = useState(2);
   const [checkInDate, setCheckInDate] = useState(today);
   const [checkOutDate, setCheckOutDate] = useState(addDays(today, 3));
-  const [allowedShifts, setAllowedShifts] = useState<ShiftId[]>([...ALL_SHIFTS]);
+  const [allowedShifts, setAllowedShifts] = useState<ShiftId[]>([...REGULAR_SHIFTS]);
   const [hybridMode, setHybridMode] = useState(false);
   const [guestMeals, setGuestMeals] = useState<ShiftId[][]>(
-    Array.from({ length: MAX_GUESTS_PER_ROOM }, () => [...ALL_SHIFTS])
+    Array.from({ length: MAX_GUESTS_PER_ROOM }, () => [...REGULAR_SHIFTS])
   );
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
@@ -191,7 +193,8 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
     setPaxCount(isCI ? Math.min(Math.max(room.paxCount, 1), MAX_GUESTS_PER_ROOM) : 2);
     setCheckInDate(isCI && room.checkInDate ? room.checkInDate : today);
     setCheckOutDate(isCI && room.checkOutDate ? room.checkOutDate : addDays(today, 3));
-    const fallbackShifts = room.allowedShifts.length > 0 ? [...room.allowedShifts] : [...ALL_SHIFTS];
+    const fallbackShifts =
+      isCI && room.allowedShifts.length > 0 ? [...room.allowedShifts] : [...REGULAR_SHIFTS];
     setAllowedShifts(fallbackShifts);
     const nextGuestMeals = Array.from({ length: MAX_GUESTS_PER_ROOM }, (_, idx) => {
       const existing = isCI ? room.guestBarcodes?.[idx] : undefined;
@@ -288,7 +291,7 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
     (room.guestBarcodes ?? []).map((g) => ({
       id: `${room.id}-g${g.guestNumber}`,
       hotelId: room.hotelId,
-      categoryLabel: `${t('room')} ${room.roomNumber}`,
+      categoryLabel: `Room ${room.roomNumber}`,
       guestNumber: g.guestNumber,
       totalGuests: room.paxCount,
       nationality: room.nationality,
@@ -1093,19 +1096,45 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                       </label>
                     </div>
 
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAllowedShifts([...REGULAR_SHIFTS]);
+                          setGuestMeals(Array.from({ length: MAX_GUESTS_PER_ROOM }, () => [...REGULAR_SHIFTS]));
+                        }}
+                        className="rounded-md border border-[#E8CFD2] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#57534E] hover:border-[#9F1239] hover:text-[#9F1239] transition-colors"
+                      >
+                        {t('regularMealsPreset')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAllowedShifts([...RAMADAN_SHIFTS]);
+                          setGuestMeals(Array.from({ length: MAX_GUESTS_PER_ROOM }, () => [...RAMADAN_SHIFTS]));
+                        }}
+                        className="rounded-md border border-[#F59E0B] bg-[#FFFBEB] px-2.5 py-1 text-[11px] font-semibold text-[#92400E] hover:bg-[#FEF3C7] transition-colors"
+                      >
+                        {t('ramadanMealsPreset')}
+                      </button>
+                    </div>
+
                     {!hybridMode ? (
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                         {ALL_SHIFTS.map((shift) => {
                           const checked = allowedShifts.includes(shift);
+                          const isRamadan = shift === ShiftId.IFTAR || shift === ShiftId.SUHOOR;
                           return (
                             <button
                               key={shift}
                               type="button"
                               onClick={() => toggleShift(shift)}
-                              className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                              className={`rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors ${
                                 checked
-                                  ? 'border-[#9F1239] bg-[#FFF1F2] text-[#9F1239]'
-                                  : 'border-[#E8CFD2] bg-white text-[#57534E]'
+                                  ? isRamadan
+                                    ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
+                                    : 'border-[#9F1239] bg-[#FFF1F2] text-[#9F1239]'
+                                  : 'border-[#E8CFD2] bg-white text-[#57534E] hover:bg-[#FAF7F7]'
                               }`}
                             >
                               {shiftLabel(shift)}
@@ -1137,18 +1166,21 @@ export function RoomsView({ user, initialHotelId, clockMs }: RoomsViewProps) {
                                   <p className="font-mono text-[10px] text-[#78716C]" dir="ltr">{gSerial}</p>
                                 )}
                               </div>
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex flex-wrap items-center gap-1">
                                 {ALL_SHIFTS.map((shift) => {
                                   const active = gShifts.includes(shift);
+                                  const isRamadan = shift === ShiftId.IFTAR || shift === ShiftId.SUHOOR;
                                   return (
                                     <button
                                       key={shift}
                                       type="button"
                                       data-testid={`guest-${gNum}-shift-${shift}`}
                                       onClick={() => toggleGuestShift(idx, shift)}
-                                      className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                      className={`rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
                                         active
-                                          ? 'border-[#9F1239] bg-[#FFF1F2] text-[#9F1239]'
+                                          ? isRamadan
+                                            ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
+                                            : 'border-[#9F1239] bg-[#FFF1F2] text-[#9F1239]'
                                           : 'border-[#E8CFD2] bg-white text-[#57534E] hover:border-[#FDA4AF]'
                                       }`}
                                     >

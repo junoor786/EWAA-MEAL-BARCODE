@@ -11,6 +11,7 @@ interface LoginViewProps {
   connectionError?: string;
   notice?: string;
   needsFirebaseConnect?: boolean;
+  showOptionalFirebaseImport?: boolean;
   firebaseBusy?: boolean;
   onConnectFirebase?: () => void;
   onRetry?: () => void;
@@ -23,6 +24,7 @@ export function LoginView({
   connectionError,
   notice,
   needsFirebaseConnect = false,
+  showOptionalFirebaseImport = false,
   firebaseBusy = false,
   onConnectFirebase,
   onRetry,
@@ -356,6 +358,16 @@ export function LoginView({
                 <Lock className="w-4 h-4" />
                 {submitting ? t('creatingAccount') : t('createProtectedAdmin')}
               </button>
+              {showOptionalFirebaseImport && onConnectFirebase && (
+                <button
+                  type="button"
+                  disabled={firebaseBusy}
+                  onClick={onConnectFirebase}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-[#E8CFD2] px-4 py-2 text-xs font-medium text-[#881337] hover:bg-[#FFF1F2] disabled:opacity-60 transition-colors"
+                >
+                  {firebaseBusy ? t('connectingFirebase') : t('importFirebaseOptional')}
+                </button>
+              )}
             </form>
           )}
 

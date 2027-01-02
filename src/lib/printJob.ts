@@ -37,76 +37,43 @@ function buildBarcodeSvgMarkup(value: string, height = 46): string {
   }" height="${height}" fill="#FFFFFF" />${bars}</svg>`;
 }
 
-const STICKER_HOTEL_AR: Record<HotelId, string> = {
-  [HotelId.ROYAL_MAJESTIC]: 'فندق رويال ماجستيك',
-  [HotelId.AL_MANARA]: 'فندق المنارة',
-};
-
-const STICKER_SHIFT_AR: Record<ShiftId, string> = {
-  [ShiftId.BREAKFAST]: 'الإفطار',
-  [ShiftId.LUNCH]: 'الغداء',
-  [ShiftId.DINNER]: 'العشاء',
-};
-
-const STICKER_BUFFET_AR: Record<BuffetType, string> = {
-  [BuffetType.INDONESIAN]: 'إندونيسي',
-  [BuffetType.ARABIC]: 'عربي',
-};
-
 /**
  * Generates a standalone, unsandboxed HTML5 print page sized strictly to 75mm × 50mm per label.
- * Supports both English (LTR) and Arabic (RTL) while keeping barcode serials & ddmmyy dates LTR.
+ * Always prints in English (LTR) regardless of the active UI language.
  */
 export function buildPrintableStickersHtml(
   items: PrintableStickerData[],
   options: { title?: string; nonce?: string; autoPrint?: boolean; lang?: 'en' | 'ar' } = {}
 ): string {
-  const isAr = options.lang === 'ar';
   const title =
     options.title ||
-    (isAr
-      ? `ملصقات باركود إيواء (${items.length} × 75×50 مم)`
-      : `EWAA Barcode Labels (${items.length} x 75x50mm)`);
+    `EWAA Barcode Labels (${items.length} x 75x50mm)`;
   const autoPrint = options.autoPrint !== false;
   const nonceAttr = options.nonce ? ` nonce="${escapeHtml(options.nonce)}"` : '';
 
-  const labels = isAr
-    ? {
-        guest: 'ضيف',
-        buffet: 'البوفيه',
-        nationality: 'الجنسية',
-        mealEligible: 'الوجبات المستحقة',
-        checkIn: 'تاريخ الدخول',
-        pax: 'الأشخاص',
-        toolbarSub: 'مقاس الملصق 75×50 مم · اختر الطابعة واجعل المقياس 100% والهوامش بدون',
-        printBtn: items.length === 1 ? 'طباعة ملصق واحد' : `طباعة ${items.length} ملصقات`,
-        closeBtn: 'إغلاق',
-      }
-    : {
-        guest: 'Guest',
-        buffet: 'Buffet',
-        nationality: 'Nationality',
-        mealEligible: 'Meal Eligible',
-        checkIn: 'Check-In',
-        pax: 'Pax',
-        toolbarSub:
-          'Exact 75mm × 50mm sticker layout · Select your printer in the dialog box (Scale: 100% / Margins: None)',
-        printBtn: `Print ${items.length} Label${items.length === 1 ? '' : 's'}`,
-        closeBtn: 'Close',
-      };
+  const labels = {
+    guest: 'Guest',
+    buffet: 'Buffet',
+    nationality: 'Nationality',
+    mealEligible: 'Meal Eligible',
+    checkIn: 'Check-In',
+    pax: 'Pax',
+    toolbarSub:
+      'Exact 75mm × 50mm sticker layout · Select your printer in the dialog box (Scale: 100% / Margins: None)',
+    printBtn: `Print ${items.length} Label${items.length === 1 ? '' : 's'}`,
+    closeBtn: 'Close',
+  };
 
   const stickersHtml = items
     .map((item) => {
       const hotel = getHotelConfig(item.hotelId);
-      const hotelDisplay = isAr ? STICKER_HOTEL_AR[item.hotelId] ?? hotel.name : hotel.name;
-      const mealEligible = item.allowedShifts
-        .map((s) => (isAr ? STICKER_SHIFT_AR[s] ?? getShiftLabel(s) : getShiftLabel(s)))
-        .join(' / ');
-      const buffetDisplay = isAr ? STICKER_BUFFET_AR[item.buffetType] ?? item.buffetType : item.buffetType;
+      const hotelDisplay = hotel.name;
+      const mealEligible = item.allowedShifts.map((s) => getShiftLabel(s)).join(' / ');
+      const buffetDisplay = item.buffetType;
       const checkInDisplay = formatDdMmYy(item.checkInDate);
       const svgMarkup = buildBarcodeSvgMarkup(item.barcodeSerial, 46);
 
-      return `<section class="sticker" dir="${isAr ? 'rtl' : 'ltr'}" aria-label="${escapeHtml(item.categoryLabel)} ${labels.guest} ${item.guestNumber}">
+      return `<section class="sticker" dir="ltr" aria-label="${escapeHtml(item.categoryLabel)} ${labels.guest} ${item.guestNumber}">
   <div class="top">
     <p class="hotel">${escapeHtml(hotelDisplay)}</p>
     <p class="sub">${escapeHtml(item.categoryLabel)} &middot; ${labels.guest} ${item.guestNumber}/${item.totalGuests}</p>
@@ -151,7 +118,7 @@ if (closeBtn) {
 }`;
 
   return `<!doctype html>
-<html lang="${isAr ? 'ar' : 'en'}" dir="${isAr ? 'rtl' : 'ltr'}">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />

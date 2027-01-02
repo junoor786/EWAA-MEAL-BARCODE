@@ -18,6 +18,8 @@ export enum ShiftId {
   BREAKFAST = 'BREAKFAST',
   LUNCH = 'LUNCH',
   DINNER = 'DINNER',
+  IFTAR = 'IFTAR',
+  SUHOOR = 'SUHOOR',
 }
 
 export enum RoomStatus {
@@ -249,6 +251,8 @@ export interface EligibleGuestsReportPayload {
     breakfastGuests: number;
     lunchGuests: number;
     dinnerGuests: number;
+    iftarGuests: number;
+    suhoorGuests: number;
   };
 }
 
@@ -268,6 +272,10 @@ export interface DailySummaryRow {
   lunchServed: number;
   dinnerEligible: number;
   dinnerServed: number;
+  iftarEligible: number;
+  iftarServed: number;
+  suhoorEligible: number;
+  suhoorServed: number;
   totalMealSlotsEligible: number;
   totalServed: number;
   totalRemaining: number;
@@ -292,6 +300,10 @@ export interface DailyGuestSummaryPayload {
     sumLunchServed: number;
     sumDinnerEligible: number;
     sumDinnerServed: number;
+    sumIftarEligible: number;
+    sumIftarServed: number;
+    sumSuhoorEligible: number;
+    sumSuhoorServed: number;
     sumMealSlotsEligible: number;
     sumServed: number;
     sumRemaining: number;

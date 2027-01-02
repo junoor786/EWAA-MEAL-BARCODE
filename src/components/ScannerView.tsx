@@ -175,21 +175,50 @@ export function ScannerView({ user, initialHotelId, clockMs }: ScannerViewProps)
               >
                 {t('autoShift', { shift: liveShift ? shiftLabel(liveShift) : t('offShift') })}
               </button>
-              {SHIFTS.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setSelectedShift(s.id)}
-                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                    selectedShift === s.id ? 'bg-[#9F1239] text-white' : 'text-[#7F1426] hover:bg-white/80'
-                  }`}
-                >
-                  {shiftLabel(s.id)}
-                </button>
-              ))}
+              {SHIFTS.map((s) => {
+                const isRamadan = s.id === ShiftId.IFTAR || s.id === ShiftId.SUHOOR;
+                const active = selectedShift === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setSelectedShift(s.id)}
+                    title={s.displayRange}
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                      active
+                        ? isRamadan
+                          ? 'bg-[#D97706] text-white shadow-xs font-semibold'
+                          : 'bg-[#9F1239] text-white shadow-xs font-semibold'
+                        : 'text-[#7F1426] hover:bg-white/80'
+                    }`}
+                  >
+                    {shiftLabel(s.id)} <span className="font-mono text-[10px] opacity-80" dir="ltr">{s.displayRange.replace(' – ', '–')}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
+
+        {selectedShift !== 'AUTO' ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F59E0B] bg-[#FFFBEB] px-3.5 py-2 text-xs text-[#92400E]">
+            <span className="font-semibold">
+              {t('manualShiftActive', {
+                shift: shiftLabel(selectedShift),
+                range: SHIFTS.find((s) => s.id === selectedShift)?.displayRange ?? '',
+              })}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedShift('AUTO')}
+              className="font-bold text-[#9F1239] hover:underline whitespace-nowrap"
+            >
+              {t('backToAuto')}
+            </button>
+          </div>
+        ) : (
+          <p className="text-[11px] text-[#78716C]">{t('manualShiftHint')}</p>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <label htmlFor="scanner-input" className="block text-xs font-medium text-[#334155]">

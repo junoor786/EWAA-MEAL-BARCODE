@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Printer, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { BarcodeSvg } from './BarcodeSvg';
-import { formatDdMmYy } from '../lib/hotel';
+import { formatDdMmYy, getHotelConfig, getShiftLabel } from '../lib/hotel';
 import { useI18n } from '../lib/i18n';
 import { BuffetType, HotelId, ShiftId } from '../lib/types';
 
@@ -30,13 +30,14 @@ interface PrintBarcodeModalProps {
 }
 
 function Sticker75x50({ item, showPreviewBorder = false }: { item: PrintableStickerItem; showPreviewBorder?: boolean }) {
-  const { isRtl, t, hotelName, shiftLabel, buffetLabel, nationalityLabel } = useI18n();
-  const mealEligible = item.allowedShifts.map((s) => shiftLabel(s)).join(' / ');
+  // Barcode stickers always print in English (LTR) regardless of UI language
+  const hotel = getHotelConfig(item.hotelId);
+  const mealEligible = item.allowedShifts.map((s) => getShiftLabel(s)).join(' / ');
   const checkInDisplay = formatDdMmYy(item.checkInDate);
 
   return (
     <div
-      dir={isRtl ? 'rtl' : 'ltr'}
+      dir="ltr"
       className={`label-75x50 bg-white text-[#0F172A] flex flex-col justify-between p-[2.8mm] ${
         showPreviewBorder ? 'border border-[#94A3B8] rounded shadow-xs' : ''
       }`}
@@ -44,10 +45,10 @@ function Sticker75x50({ item, showPreviewBorder = false }: { item: PrintableStic
       {/* Top: Hotel Name strictly above barcode */}
       <div className="text-center border-b border-[#0F172A] pb-[1.2mm]">
         <p className="text-[9pt] font-bold tracking-wide leading-none uppercase">
-          {hotelName(item.hotelId)}
+          {hotel.name}
         </p>
         <p className="text-[6.4pt] text-[#334155] leading-tight mt-[0.7mm]">
-          {item.categoryLabel} · {t('guest')} {item.guestNumber}/{item.totalGuests}
+          {item.categoryLabel} · Guest {item.guestNumber}/{item.totalGuests}
         </p>
       </div>
 
@@ -62,24 +63,24 @@ function Sticker75x50({ item, showPreviewBorder = false }: { item: PrintableStic
       {/* Bottom: Buffet, Nationality, Meal Eligible, Check-In Date & Pax */}
       <div className="border-t border-[#CBD5E1] pt-[1.2mm] grid grid-cols-2 gap-x-[2mm] gap-y-[0.8mm] text-[6.4pt] leading-tight">
         <div className="flex justify-between gap-1">
-          <span className="text-[#475569]">{t('buffet')}:</span>
-          <span className="font-semibold truncate">{buffetLabel(item.buffetType)}</span>
+          <span className="text-[#475569]">Buffet:</span>
+          <span className="font-semibold truncate">{item.buffetType}</span>
         </div>
         <div className="flex justify-between gap-1">
-          <span className="text-[#475569]">{t('nationality')}:</span>
-          <span className="font-semibold truncate">{nationalityLabel(item.nationality)}</span>
+          <span className="text-[#475569]">Nationality:</span>
+          <span className="font-semibold truncate">{item.nationality}</span>
         </div>
         <div className="col-span-2 flex justify-between gap-1">
-          <span className="text-[#475569] shrink-0">{t('mealEligible')}:</span>
+          <span className="text-[#475569] shrink-0">Meal Eligible:</span>
           <span className="font-semibold truncate">{mealEligible}</span>
         </div>
         <div className="col-span-2 flex justify-between gap-1 border-t border-dotted border-[#CBD5E1] pt-[0.6mm] tabular-nums">
           <span>
-            <span className="text-[#475569]">{t('checkIn')}: </span>
+            <span className="text-[#475569]">Check-In: </span>
             <span dir="ltr" className="font-mono font-semibold inline-block">{checkInDisplay}</span>
           </span>
           <span>
-            <span className="text-[#475569]">{t('pax')}: </span>
+            <span className="text-[#475569]">Pax: </span>
             <span className="font-semibold">{item.totalGuests}</span>
           </span>
         </div>
@@ -89,7 +90,7 @@ function Sticker75x50({ item, showPreviewBorder = false }: { item: PrintableStic
 }
 
 export function PrintBarcodeModal({ items, onClose, onPrinted, heading }: PrintBarcodeModalProps) {
-  const { lang, t, nationalityLabel } = useI18n();
+  const { t } = useI18n();
   const [printUrl, setPrintUrl] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(true);
   const [prepareError, setPrepareError] = useState('');
@@ -121,15 +122,15 @@ export function PrintBarcodeModal({ items, onClose, onPrinted, heading }: PrintB
 
     api
       .createPrintJob({
-        lang,
-        title: heading || `${labelBtnText} (75×50mm)`,
+        lang: 'en',
+        title: `EWAA Barcode Labels (${items.length} x 75x50mm)`,
         items: items.map((item) => ({
           id: item.id,
           hotelId: item.hotelId,
           categoryLabel: item.categoryLabel,
           guestNumber: item.guestNumber,
           totalGuests: item.totalGuests,
-          nationality: nationalityLabel(item.nationality),
+          nationality: item.nationality,
           buffetType: item.buffetType,
           checkInDate: item.checkInDate,
           allowedShifts: item.allowedShifts,
@@ -155,7 +156,7 @@ export function PrintBarcodeModal({ items, onClose, onPrinted, heading }: PrintB
     return () => {
       cancelled = true;
     };
-  }, [items, heading, lang, labelBtnText, nationalityLabel]);
+  }, [items]);
 
   const trackPrinted = () => {
     setOpenedNotice(true);

@@ -51,6 +51,8 @@ export function EligibleGuestsReportPanel({
     { id: ShiftId.BREAKFAST, label: t('breakfastRange') },
     { id: ShiftId.LUNCH, label: t('lunchRange') },
     { id: ShiftId.DINNER, label: t('dinnerRange') },
+    { id: ShiftId.IFTAR, label: t('iftarRange') },
+    { id: ShiftId.SUHOOR, label: t('suhoorRange') },
   ];
 
   const loadData = async () => {
@@ -326,10 +328,12 @@ export function EligibleGuestsReportPanel({
           </div>
           <div className="rounded-xl bg-gradient-to-br from-[#EEF2FF] to-[#E0E7FF] border border-[#A5B4FC] p-3.5 shadow-xs">
             <p className="text-[11px] font-semibold text-[#3730A3]">{t('byMealBLD')}</p>
-            <p className="mt-1 text-sm font-bold text-[#1E1B4B] tabular-nums" dir="ltr">
+            <p className="mt-1 text-xs font-bold text-[#1E1B4B] tabular-nums" dir="ltr">
               {summary.breakfastGuests} / {summary.lunchGuests} / {summary.dinnerGuests}
             </p>
-            <p className="text-[11px] font-medium text-[#4338CA]">{t('eligiblePax')}</p>
+            <p className="text-[11px] font-semibold text-[#9A3412] tabular-nums" dir="ltr">
+              Iftar: {summary.iftarGuests} · Suhoor: {summary.suhoorGuests}
+            </p>
           </div>
         </div>
       )}

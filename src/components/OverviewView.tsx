@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, BedDouble, QrCode, ScanLine } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BedDouble,
+  MoonStar,
+  QrCode,
+  ScanLine,
+  Sparkles,
+  Sun,
+  Sunrise,
+  UtensilsCrossed,
+} from 'lucide-react';
 import { api } from '../lib/api';
 import { getActiveShift, getHotelConfig, SHIFTS } from '../lib/hotel';
 import { useI18n } from '../lib/i18n';
@@ -74,68 +85,186 @@ export function OverviewView({ clockMs, onNavigate }: OverviewViewProps) {
 
   return (
     <div className="space-y-5">
-      {/* EWAA Brand & Shift Schedule Hero Banner */}
-      <section className="rounded-2xl bg-gradient-to-r from-[#6B0F1A] via-[#9F1239] to-[#7F1D1D] text-white p-5 sm:p-6 shadow-lg flex flex-col xl:flex-row xl:items-center xl:justify-between gap-5">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="shrink-0 w-fit rounded-xl bg-white px-4 py-2.5 shadow-md ring-1 ring-white/40 flex items-center justify-center">
-            {!logoFailed ? (
-              <img
-                src="/assets/aistudio/logo_ea4102d1.jpg"
-                alt="EWAA Hotels"
-                referrerPolicy="no-referrer"
-                onError={() => setLogoFailed(true)}
-                className="h-14 sm:h-16 w-auto object-contain"
-              />
-            ) : (
-              <span className="text-xl font-bold tracking-tight text-[#A31D2B] whitespace-nowrap">
-                {t('brandShort')}
+      {/* EWAA Brand & Crystal Shift Schedule Hero Banner */}
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#5A0B17] via-[#961233] to-[#6E1220] text-white p-5 sm:p-6 shadow-xl border border-white/15 flex flex-col gap-5">
+        {/* Ambient crystal light refraction orbs */}
+        <div
+          aria-hidden="true"
+          className="crystal-orb pointer-events-none absolute -top-20 -end-16 h-64 w-64 rounded-full bg-rose-300/25 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="crystal-orb pointer-events-none absolute -bottom-24 start-1/4 h-56 w-56 rounded-full bg-amber-200/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="crystal-orb pointer-events-none absolute top-6 start-1/2 h-40 w-40 rounded-full bg-sky-200/15 blur-3xl"
+        />
+
+        {/* Top Header Row: EWAA Logo + Live Shift Status */}
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="shrink-0 w-fit rounded-xl bg-white/95 backdrop-blur-md px-4 py-2.5 shadow-lg ring-1 ring-white/60 flex items-center justify-center">
+              {!logoFailed ? (
+                <img
+                  src="/assets/aistudio/logo_ea4102d1.jpg"
+                  alt="EWAA Hotels"
+                  referrerPolicy="no-referrer"
+                  onError={() => setLogoFailed(true)}
+                  className="h-14 sm:h-16 w-auto object-contain"
+                />
+              ) : (
+                <span className="text-xl font-bold tracking-tight text-[#A31D2B] whitespace-nowrap">
+                  {t('brandShort')}
+                </span>
+              )}
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-rose-100/90">
+                {t('restaurantSchedule')}
+              </p>
+              <h2 className="mt-1 text-xl sm:text-2xl font-bold text-white leading-tight drop-shadow-xs">
+                {activeShift ? t('shiftCurrentlyOpen', { shift: shiftLabel(activeShift) }) : t('betweenDiningShifts')}
+              </h2>
+            </div>
+          </div>
+
+          {activeShift && (
+            <div className="w-fit inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/15 backdrop-blur-md px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-80" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.9)]" />
               </span>
-            )}
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-rose-100/90">
-              {t('restaurantSchedule')}
-            </p>
-            <h2 className="mt-1 text-xl font-bold text-white leading-tight">
-              {activeShift ? t('shiftCurrentlyOpen', { shift: shiftLabel(activeShift) }) : t('betweenDiningShifts')}
-            </h2>
-          </div>
+              <span className="tracking-wide">{t('statusLive')}</span>
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4 shrink-0">
-          {SHIFTS.map((shift) => {
+        {/* Single Balanced Row of 5 Crystal Meal Cards */}
+        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {SHIFTS.map((shift, idx) => {
             const isCurrent = activeShift === shift.id;
             const approvedCount = data.hotels.reduce(
               (sum, h) => sum + (h.shiftBreakdown[shift.id]?.pax ?? 0),
               0
             );
-            const shiftAccent =
+
+            const MealIcon =
+              shift.id === 'BREAKFAST'
+                ? Sunrise
+                : shift.id === 'LUNCH'
+                ? Sun
+                : shift.id === 'IFTAR'
+                ? MoonStar
+                : shift.id === 'SUHOOR'
+                ? Sparkles
+                : UtensilsCrossed;
+
+            const iconAnimClass =
+              shift.id === 'LUNCH'
+                ? 'meal-anim-spin'
+                : shift.id === 'IFTAR' || shift.id === 'SUHOOR'
+                ? 'meal-anim-twinkle'
+                : 'meal-anim-float';
+
+            const cardTheme =
               shift.id === 'BREAKFAST'
                 ? isCurrent
-                  ? 'bg-[#FEF3C7] border-[#F59E0B] text-[#78350F] shadow-sm'
-                  : 'bg-white/12 border-white/25 text-white'
+                  ? 'bg-gradient-to-br from-[#FFFBEB]/95 via-[#FEF3C7]/90 to-[#FDE68A]/85 border-amber-200/95 text-[#78350F] shadow-[0_12px_32px_-8px_rgba(251,191,36,0.6),inset_0_1px_0_rgba(255,255,255,0.95)]'
+                  : 'bg-gradient-to-br from-amber-300/22 via-amber-100/12 to-white/8 border-amber-200/40 text-white hover:border-amber-200/75 hover:shadow-[0_10px_28px_-8px_rgba(251,191,36,0.45)]'
                 : shift.id === 'LUNCH'
                 ? isCurrent
-                  ? 'bg-[#D1FAE5] border-[#10B981] text-[#064E3B] shadow-sm'
-                  : 'bg-white/12 border-white/25 text-white'
+                  ? 'bg-gradient-to-br from-[#ECFDF5]/95 via-[#D1FAE5]/92 to-[#A7F3D0]/88 border-emerald-200/95 text-[#064E3B] shadow-[0_12px_32px_-8px_rgba(52,211,153,0.65),inset_0_1px_0_rgba(255,255,255,0.95)]'
+                  : 'bg-gradient-to-br from-emerald-300/22 via-teal-100/12 to-white/8 border-emerald-200/40 text-white hover:border-emerald-200/75 hover:shadow-[0_10px_28px_-8px_rgba(52,211,153,0.45)]'
+                : shift.id === 'IFTAR'
+                ? isCurrent
+                  ? 'bg-gradient-to-br from-[#FFF7ED]/95 via-[#FFEDD5]/92 to-[#FED7AA]/88 border-orange-200/95 text-[#9A3412] shadow-[0_12px_32px_-8px_rgba(251,146,60,0.65),inset_0_1px_0_rgba(255,255,255,0.95)]'
+                  : 'bg-gradient-to-br from-orange-400/26 via-amber-200/14 to-white/8 border-orange-200/45 text-white hover:border-orange-200/80 hover:shadow-[0_10px_28px_-8px_rgba(251,146,60,0.5)]'
+                : shift.id === 'SUHOOR'
+                ? isCurrent
+                  ? 'bg-gradient-to-br from-[#EEF2FF]/95 via-[#E0E7FF]/92 to-[#C7D2FE]/88 border-indigo-200/95 text-[#312E81] shadow-[0_12px_32px_-8px_rgba(129,140,248,0.65),inset_0_1px_0_rgba(255,255,255,0.95)]'
+                  : 'bg-gradient-to-br from-indigo-300/26 via-violet-200/14 to-white/8 border-indigo-200/45 text-white hover:border-indigo-200/80 hover:shadow-[0_10px_28px_-8px_rgba(129,140,248,0.5)]'
                 : isCurrent
-                ? 'bg-[#DBEAFE] border-[#3B82F6] text-[#1E3A8A] shadow-sm'
-                : 'bg-white/12 border-white/25 text-white';
+                ? 'bg-gradient-to-br from-[#EFF6FF]/95 via-[#DBEAFE]/92 to-[#BFDBFE]/88 border-sky-200/95 text-[#1E3A8A] shadow-[0_12px_32px_-8px_rgba(96,165,250,0.65),inset_0_1px_0_rgba(255,255,255,0.95)]'
+                : 'bg-gradient-to-br from-sky-300/22 via-blue-100/12 to-white/8 border-sky-200/40 text-white hover:border-sky-200/75 hover:shadow-[0_10px_28px_-8px_rgba(96,165,250,0.45)]';
+
+            const iconOrbTheme =
+              shift.id === 'BREAKFAST'
+                ? isCurrent
+                  ? 'bg-amber-400/25 border-amber-400/40 text-amber-700'
+                  : 'bg-amber-300/20 border-amber-200/40 text-amber-200'
+                : shift.id === 'LUNCH'
+                ? isCurrent
+                  ? 'bg-emerald-400/25 border-emerald-400/40 text-emerald-700'
+                  : 'bg-emerald-300/20 border-emerald-200/40 text-emerald-200'
+                : shift.id === 'IFTAR'
+                ? isCurrent
+                  ? 'bg-orange-400/25 border-orange-400/40 text-orange-700'
+                  : 'bg-orange-300/22 border-orange-200/45 text-orange-200'
+                : shift.id === 'SUHOOR'
+                ? isCurrent
+                  ? 'bg-indigo-400/25 border-indigo-400/40 text-indigo-700'
+                  : 'bg-indigo-300/22 border-indigo-200/45 text-indigo-200'
+                : isCurrent
+                ? 'bg-sky-400/25 border-sky-400/40 text-blue-700'
+                : 'bg-sky-300/20 border-sky-200/40 text-sky-200';
+
+            const liveDotColor =
+              shift.id === 'BREAKFAST'
+                ? 'bg-amber-500'
+                : shift.id === 'LUNCH'
+                ? 'bg-emerald-500'
+                : shift.id === 'IFTAR'
+                ? 'bg-orange-500'
+                : shift.id === 'SUHOOR'
+                ? 'bg-indigo-500'
+                : 'bg-blue-500';
+
             return (
-              <div
+              <button
                 key={shift.id}
-                className={`rounded-xl px-4 py-2.5 border transition-all min-w-[140px] ${shiftAccent}`}
+                type="button"
+                onClick={() => onNavigate('reports')}
+                style={{ animationDelay: `${idx * 70}ms` }}
+                className={`crystal-meal-card group text-start rounded-2xl px-4 py-3.5 border hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-white/60 ${cardTheme} ${
+                  isCurrent ? 'crystal-meal-card-live ring-1 ring-white/80' : ''
+                }`}
               >
-                <p className="text-xs font-bold">
+                <div className="relative z-10 flex items-center justify-between gap-2">
+                  <span
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border backdrop-blur-sm shadow-inner transition-transform duration-300 group-hover:scale-110 ${iconOrbTheme}`}
+                  >
+                    <MealIcon className={`w-4 h-4 ${iconAnimClass}`} />
+                  </span>
+                  {isCurrent && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider opacity-90">
+                      <span className={`h-1.5 w-1.5 rounded-full animate-pulse ${liveDotColor}`} />
+                      {t('statusLive')}
+                    </span>
+                  )}
+                </div>
+
+                <p className="relative z-10 mt-3 text-sm font-bold tracking-tight leading-none">
                   {shiftLabel(shift.id)}
                 </p>
-                <p dir="ltr" className={`mt-0.5 font-mono text-xs tabular-nums ${isCurrent ? 'opacity-80' : 'text-white/80'}`}>
+                <p
+                  dir="ltr"
+                  className={`relative z-10 mt-1.5 font-mono text-[11px] font-medium tabular-nums ${
+                    isCurrent ? 'opacity-80' : 'text-white/85'
+                  }`}
+                >
                   {shift.displayRange}
                 </p>
-                <p className={`mt-1 text-[11px] font-medium tabular-nums ${isCurrent ? 'opacity-90' : 'text-rose-100'}`}>
+                <p
+                  className={`relative z-10 mt-2 pt-2 border-t text-[11px] font-semibold tabular-nums ${
+                    isCurrent
+                      ? 'border-current/15 opacity-95'
+                      : 'border-white/20 text-rose-50/95'
+                  }`}
+                >
                   {t('guestsEnteredToday', { n: approvedCount })}
                 </p>
-              </div>
+              </button>
             );
           })}
         </div>

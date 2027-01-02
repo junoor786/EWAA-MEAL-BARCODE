@@ -70,9 +70,31 @@ export const SHIFTS: ShiftDefinition[] = [
     endHour: 24,
     displayRange: '19:00 – 00:00',
   },
+  {
+    id: ShiftId.IFTAR,
+    label: 'Iftar',
+    startHour: 17,
+    endHour: 20,
+    displayRange: '17:00 – 20:00',
+  },
+  {
+    id: ShiftId.SUHOOR,
+    label: 'Suhoor',
+    startHour: 0,
+    endHour: 5,
+    displayRange: '00:00 – 05:00',
+  },
 ];
 
-export const ALL_SHIFTS: ShiftId[] = [ShiftId.BREAKFAST, ShiftId.LUNCH, ShiftId.DINNER];
+export const REGULAR_SHIFTS: ShiftId[] = [ShiftId.BREAKFAST, ShiftId.LUNCH, ShiftId.DINNER];
+export const RAMADAN_SHIFTS: ShiftId[] = [ShiftId.IFTAR, ShiftId.SUHOOR];
+export const ALL_SHIFTS: ShiftId[] = [
+  ShiftId.BREAKFAST,
+  ShiftId.LUNCH,
+  ShiftId.DINNER,
+  ShiftId.IFTAR,
+  ShiftId.SUHOOR,
+];
 
 export const HOTEL_CONFIGS: Record<HotelId, HotelConfig> = {
   [HotelId.ROYAL_MAJESTIC]: {
@@ -188,9 +210,9 @@ export function isStayExpiredAfter1500(endDate: string, referenceUtcMs: number =
 /**
  * Date-scoped meal eligibility rule (arrival after lunch, departure after lunch):
  * - Same-day stay/pass (startDate === endDate): keep assigned shifts.
- * - Start / check-in date: Dinner only (guest arrives after lunch).
+ * - Start / check-in date: Dinner (and Iftar during Ramadan) only.
  * - Middle stay dates: all assigned shifts.
- * - End / check-out date: Breakfast & Lunch only (guest leaves after lunch).
+ * - End / check-out date: Breakfast, Lunch (and Suhoor during Ramadan) only.
  */
 export function getDateAllowedShifts(
   baseShifts: ShiftId[],
@@ -206,10 +228,10 @@ export function getDateAllowedShifts(
     return ordered;
   }
   if (targetDate === startDate) {
-    return ordered.filter((s) => s === ShiftId.DINNER);
+    return ordered.filter((s) => s === ShiftId.DINNER || s === ShiftId.IFTAR);
   }
   if (targetDate === endDate) {
-    return ordered.filter((s) => s === ShiftId.BREAKFAST || s === ShiftId.LUNCH);
+    return ordered.filter((s) => s === ShiftId.BREAKFAST || s === ShiftId.LUNCH || s === ShiftId.SUHOOR);
   }
   return ordered;
 }
@@ -289,7 +311,7 @@ export function getGuestAllowedShifts(entry: GuestBarcodeEntry, fallbackShifts: 
   if (entry.allowedShifts && entry.allowedShifts.length > 0) {
     return entry.allowedShifts;
   }
-  return fallbackShifts.length > 0 ? fallbackShifts : [...ALL_SHIFTS];
+  return fallbackShifts.length > 0 ? fallbackShifts : [...REGULAR_SHIFTS];
 }
 
 export function getUniqueShiftUnion(entries: GuestBarcodeEntry[], fallbackShifts: ShiftId[] = ALL_SHIFTS): ShiftId[] {
@@ -342,7 +364,7 @@ export function generateRoomGuestBarcodes(params: {
   guestMeals?: ShiftId[][];
 }): GuestBarcodeEntry[] {
   const count = Math.min(Math.max(Math.trunc(params.paxCount), 1), MAX_GUESTS_PER_ROOM);
-  const fallback = params.defaultShifts && params.defaultShifts.length > 0 ? params.defaultShifts : [...ALL_SHIFTS];
+  const fallback = params.defaultShifts && params.defaultShifts.length > 0 ? params.defaultShifts : [...REGULAR_SHIFTS];
   const list: GuestBarcodeEntry[] = [];
   for (let guestNumber = 1; guestNumber <= count; guestNumber++) {
     const rawPerGuest = params.guestMeals?.[guestNumber - 1];
@@ -357,7 +379,7 @@ export function generateRoomGuestBarcodes(params: {
         checkOutDate: params.checkOutDate,
         guestNumber,
       }),
-      allowedShifts: allowedShifts.length > 0 ? allowedShifts : [...ALL_SHIFTS],
+      allowedShifts: allowedShifts.length > 0 ? allowedShifts : [...REGULAR_SHIFTS],
     });
   }
   return list;
@@ -588,7 +610,7 @@ export function evaluateBarcodeScan(input: ScanEvaluationInput): ScanEvaluationR
 
     if (activeShift === 'OFF_SHIFT') {
       return baseUnknown(
-        'Rejected: Restaurant is outside dining shift hours (Breakfast 06–10, Lunch 12–16, Dinner 19–00 GMT+3).',
+        'Rejected: Restaurant is outside dining shift hours (Breakfast 06–10, Lunch 12–16, Iftar 17–20, Dinner 19–00, Suhoor 00–05 GMT+3). Select a manual shift to scan anytime.',
         { ...baseRoomMeta, shift: 'OFF_SHIFT' }
       );
     }
@@ -616,9 +638,9 @@ export function evaluateBarcodeScan(input: ScanEvaluationInput): ScanEvaluationR
     if (!guestAllowedShifts.includes(activeShift)) {
       const ruleHint =
         matchedRoom.checkInDate < matchedRoom.checkOutDate && gmt3Date === matchedRoom.checkInDate
-          ? 'check-in day starts at Dinner'
+          ? 'check-in day starts at Iftar/Dinner'
           : matchedRoom.checkInDate < matchedRoom.checkOutDate && gmt3Date === matchedRoom.checkOutDate
-          ? 'check-out day ends after Lunch'
+          ? 'check-out day ends after Lunch (Suhoor/Breakfast/Lunch only)'
           : `eligible: ${guestAllowedShifts.map((s) => getShiftLabel(s)).join(', ') || 'none'}`;
       return baseUnknown(
         `Rejected: Room ${matchedRoom.roomNumber} Guest ${matchedGuestNumber ?? 1} is not eligible for ${getShiftLabel(
@@ -722,7 +744,7 @@ export function evaluateBarcodeScan(input: ScanEvaluationInput): ScanEvaluationR
 
     if (activeShift === 'OFF_SHIFT') {
       return baseUnknown(
-        'Rejected: Restaurant is outside dining shift hours (Breakfast 06–10, Lunch 12–16, Dinner 19–00 GMT+3).',
+        'Rejected: Restaurant is outside dining shift hours (Breakfast 06–10, Lunch 12–16, Iftar 17–20, Dinner 19–00, Suhoor 00–05 GMT+3). Select a manual shift to scan anytime.',
         { ...baseSpecialMeta, shift: 'OFF_SHIFT' }
       );
     }
@@ -750,9 +772,9 @@ export function evaluateBarcodeScan(input: ScanEvaluationInput): ScanEvaluationR
     if (!specialAllowedShifts.includes(activeShift)) {
       const ruleHint =
         matchedSpecial.validFrom < matchedSpecial.validUntil && gmt3Date === matchedSpecial.validFrom
-          ? 'start date begins at Dinner'
+          ? 'start date begins at Iftar/Dinner'
           : matchedSpecial.validFrom < matchedSpecial.validUntil && gmt3Date === matchedSpecial.validUntil
-          ? 'end date ends after Lunch'
+          ? 'end date ends after Lunch (Suhoor/Breakfast/Lunch only)'
           : `eligible: ${specialAllowedShifts.map((s) => getShiftLabel(s)).join(', ') || 'none'}`;
       return baseUnknown(
         `Rejected: ${catLabel} pass is not valid for ${getShiftLabel(activeShift)} shift (${ruleHint}).`,
@@ -975,6 +997,8 @@ export function computeEligibleGuestsReport(params: {
   let breakfastGuests = 0;
   let lunchGuests = 0;
   let dinnerGuests = 0;
+  let iftarGuests = 0;
+  let suhoorGuests = 0;
 
   if (sourceFilter === 'ALL' || sourceFilter === 'ROOM') {
     const activeRooms = rooms
@@ -1008,6 +1032,8 @@ export function computeEligibleGuestsReport(params: {
           if (item.effectiveShifts.includes(ShiftId.BREAKFAST)) breakfastGuests += 1;
           if (item.effectiveShifts.includes(ShiftId.LUNCH)) lunchGuests += 1;
           if (item.effectiveShifts.includes(ShiftId.DINNER)) dinnerGuests += 1;
+          if (item.effectiveShifts.includes(ShiftId.IFTAR)) iftarGuests += 1;
+          if (item.effectiveShifts.includes(ShiftId.SUHOOR)) suhoorGuests += 1;
         }
         const effectiveEntries = matchingScoped.map((x) => ({
           ...x.entry,
@@ -1041,6 +1067,8 @@ export function computeEligibleGuestsReport(params: {
         if (effectiveShifts.includes(ShiftId.BREAKFAST)) breakfastGuests += r.paxCount;
         if (effectiveShifts.includes(ShiftId.LUNCH)) lunchGuests += r.paxCount;
         if (effectiveShifts.includes(ShiftId.DINNER)) dinnerGuests += r.paxCount;
+        if (effectiveShifts.includes(ShiftId.IFTAR)) iftarGuests += r.paxCount;
+        if (effectiveShifts.includes(ShiftId.SUHOOR)) suhoorGuests += r.paxCount;
         rows.push({
           id: `elig-room-${r.id}`,
           hotelId: r.hotelId,
@@ -1093,6 +1121,8 @@ export function computeEligibleGuestsReport(params: {
           if (item.effectiveShifts.includes(ShiftId.BREAKFAST)) breakfastGuests += 1;
           if (item.effectiveShifts.includes(ShiftId.LUNCH)) lunchGuests += 1;
           if (item.effectiveShifts.includes(ShiftId.DINNER)) dinnerGuests += 1;
+          if (item.effectiveShifts.includes(ShiftId.IFTAR)) iftarGuests += 1;
+          if (item.effectiveShifts.includes(ShiftId.SUHOOR)) suhoorGuests += 1;
         }
         const effectiveEntries = matchingScoped.map((x) => ({
           ...x.entry,
@@ -1126,6 +1156,8 @@ export function computeEligibleGuestsReport(params: {
         if (effectiveShifts.includes(ShiftId.BREAKFAST)) breakfastGuests += sp.paxCount;
         if (effectiveShifts.includes(ShiftId.LUNCH)) lunchGuests += sp.paxCount;
         if (effectiveShifts.includes(ShiftId.DINNER)) dinnerGuests += sp.paxCount;
+        if (effectiveShifts.includes(ShiftId.IFTAR)) iftarGuests += sp.paxCount;
+        if (effectiveShifts.includes(ShiftId.SUHOOR)) suhoorGuests += sp.paxCount;
         rows.push({
           id: `elig-sp-${sp.id}`,
           hotelId: sp.hotelId,
@@ -1162,6 +1194,8 @@ export function computeEligibleGuestsReport(params: {
     breakfastGuests,
     lunchGuests,
     dinnerGuests,
+    iftarGuests,
+    suhoorGuests,
   };
 
   return {
@@ -1216,10 +1250,14 @@ export function computeDailyGuestSummary(params: {
     const bf = shifts.find((s) => s.shift === ShiftId.BREAKFAST)!;
     const ln = shifts.find((s) => s.shift === ShiftId.LUNCH)!;
     const dn = shifts.find((s) => s.shift === ShiftId.DINNER)!;
+    const ift = shifts.find((s) => s.shift === ShiftId.IFTAR)!;
+    const suh = shifts.find((s) => s.shift === ShiftId.SUHOOR)!;
 
     const dayScans = scans.filter((s) => s.gmt3Date === date);
-    const totalMealSlotsEligible = bf.eligibleGuests + ln.eligibleGuests + dn.eligibleGuests;
-    const totalServed = bf.servedGuests + ln.servedGuests + dn.servedGuests;
+    const totalMealSlotsEligible =
+      bf.eligibleGuests + ln.eligibleGuests + dn.eligibleGuests + ift.eligibleGuests + suh.eligibleGuests;
+    const totalServed =
+      bf.servedGuests + ln.servedGuests + dn.servedGuests + ift.servedGuests + suh.servedGuests;
 
     return {
       date,
@@ -1237,6 +1275,10 @@ export function computeDailyGuestSummary(params: {
       lunchServed: ln.servedGuests,
       dinnerEligible: dn.eligibleGuests,
       dinnerServed: dn.servedGuests,
+      iftarEligible: ift.eligibleGuests,
+      iftarServed: ift.servedGuests,
+      suhoorEligible: suh.eligibleGuests,
+      suhoorServed: suh.servedGuests,
       totalMealSlotsEligible,
       totalServed,
       totalRemaining: Math.max(totalMealSlotsEligible - totalServed, 0),
@@ -1258,6 +1300,10 @@ export function computeDailyGuestSummary(params: {
     sumLunchServed: days.reduce((s, d) => s + d.lunchServed, 0),
     sumDinnerEligible: days.reduce((s, d) => s + d.dinnerEligible, 0),
     sumDinnerServed: days.reduce((s, d) => s + d.dinnerServed, 0),
+    sumIftarEligible: days.reduce((s, d) => s + d.iftarEligible, 0),
+    sumIftarServed: days.reduce((s, d) => s + d.iftarServed, 0),
+    sumSuhoorEligible: days.reduce((s, d) => s + d.suhoorEligible, 0),
+    sumSuhoorServed: days.reduce((s, d) => s + d.suhoorServed, 0),
     sumMealSlotsEligible: days.reduce((s, d) => s + d.totalMealSlotsEligible, 0),
     sumServed: days.reduce((s, d) => s + d.totalServed, 0),
     sumRemaining: days.reduce((s, d) => s + d.totalRemaining, 0),

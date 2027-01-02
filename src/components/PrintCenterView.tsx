@@ -104,7 +104,7 @@ export function PrintCenterView({ user, sourceType, initialHotelId }: PrintCente
           id: `${pr.id}-${b.guestNumber}`,
           hotelId: pr.hotelId,
           categoryLabel:
-            pr.sourceType === 'ROOM' && pr.roomNumber ? `${t('room')} ${pr.roomNumber}` : pr.categoryLabel,
+            pr.sourceType === 'ROOM' && pr.roomNumber ? `Room ${pr.roomNumber}` : pr.categoryLabel,
           guestNumber: b.guestNumber,
           totalGuests: pr.paxCount,
           nationality: pr.nationality,
